@@ -1,0 +1,10 @@
+{
+  "$type": "tython.conhecimento",
+  "nome": "OpenSCAD",
+  "descricao": "Modelagem 3D usando código",
+  "tags": [
+    "3d",
+    "impressao"
+  ],
+  "criadoEm": "2026-12-06T10:00:00Z"
+}

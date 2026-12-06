@@ -1,0 +1,24 @@
+{
+  "lexicon": 1,
+  "id": "tython.conhecimento",
+  "description": "Um conhecimento que as pessoas podem querer ensinar ou aprender",
+  "defs": {
+    "main": {
+      "type": "record",
+      "record": {
+        "type": "object",
+        "required": ["nome", "criadoEm"],
+        "properties": {
+          "nome": { "type": "string", "maxLength": 120 },
+          "descricao": { "type": "string", "maxLength": 5000 },
+          "tags": {
+            "type": "array",
+            "maxLength": 10,
+            "items": { "type": "string", "maxLength": 32 }
+          },
+          "criadoEm": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}
