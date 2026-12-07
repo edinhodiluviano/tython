@@ -15,8 +15,8 @@ COLECOES = {
     "ensinar": {"lexicon": "interesse", "por_usuario": True},
 }
 
-# Nomes de pasta/arquivo permitidos: letras maiúsculas, letras minúsculas, números e hífen.
-NOME_SEGURO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,63}$")
+# Nomes de pasta/arquivo permitidos: letras minúsculas, números e hífen.
+NOME_SEGURO = re.compile(r"^[A-Za-z0-9][a-z0-9-]{0,63}$")
 
 
 class ErroValidacao(Exception):
