@@ -1,2 +1,227 @@
-# tython
-A social (local) network for small communities
+# Tython
+
+Rede social local para pequenas comunidades (escolas, clubes, hackerspaces). Nela, as pessoas cadastram **conhecimentos** e marcam se querem **aprender** ou **ensinar** cada um deles, para que quem tem interesses em comum se encontre.
+
+> Projeto em desenvolvimento inicial. Os dados ficam em arquivos JSON legíveis, organizados em pastas e validados por *lexicons*, inspirados no sistema de repositórios do AT Protocol.
+
+## Sumário
+
+1. [Iniciando o Tython a partir do `git clone`](#1-iniciando-o-tython-a-partir-do-git-clone)
+2. [Estrutura do projeto](#2-estrutura-do-projeto)
+
+---
+
+## 1. Iniciando o Tython a partir do `git clone`
+
+### Requisitos
+
+- Linux (desenvolvido no Raspberry Pi OS; os comandos valem também para Ubuntu e outras distribuições baseadas em Debian)
+- Python 3.9 ou mais novo
+- `git`, `python3-venv` e `python3-pip`
+
+Confira a versão do Python:
+
+```bash
+python3 --version
+```
+
+Instale o que faltar:
+
+```bash
+sudo apt update
+sudo apt install git python3 python3-venv python3-pip
+```
+
+### Passo a passo
+
+**1. Clone o repositório e entre na pasta:**
+
+```bash
+git clone https://github.com/gfth4x07/tython.git
+cd tython
+```
+
+**2. Crie e ative o ambiente virtual.** Ele é uma "caixa" isolada de bibliotecas só para este projeto, para não bagunçar o Python do sistema:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Quando o ambiente está ativo, aparece `(.venv)` no começo da linha do terminal. **Toda vez que abrir um terminal novo para trabalhar no projeto, repita o `source .venv/bin/activate`.**
+
+**3. Instale as dependências:**
+
+```bash
+pip install fastapi "uvicorn[standard]"
+```
+
+**4. (Opcional) Rode o teste para conferir que tudo funciona:**
+
+```bash
+python teste_repositorio.py
+```
+
+Deve terminar com `Todos os testes passaram.`
+
+> ⚠️ **Este teste APAGA tudo em `dados/` antes de começar** e recria os dados de exemplo. Nunca o rode num servidor que já tenha dados reais.
+
+**5. Inicie o servidor:**
+
+```bash
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+Durante o desenvolvimento, acrescente `--reload` para o servidor reiniciar sozinho a cada alteração de código:
+
+```bash
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+**6. Acesse no navegador:**
+
+- Na própria máquina: <http://localhost:8000>
+- Documentação interativa gerada automaticamente (permite testar as rotas): <http://localhost:8000/docs>
+
+**7. Para parar o servidor**, pressione `Ctrl+C` no terminal.
+
+### Acessando de outro computador da rede
+
+O servidor precisa estar rodando com `--host 0.0.0.0` (como nos comandos acima). Descubra o IP da máquina onde ele roda:
+
+```bash
+hostname -I
+```
+
+E acesse `http://IP-DA-MAQUINA:8000` no navegador de outro computador na mesma rede. Se não abrir e houver firewall ativo, libere a porta:
+
+```bash
+sudo ufw allow 8000/tcp
+```
+
+> O Tython ainda **não tem login**. Use apenas em rede confiável (como a sua rede local) e não exponha o servidor na internet.
+
+### Atualizando
+
+Dentro da pasta do projeto:
+
+```bash
+git pull
+```
+
+E reinicie o servidor.
+
+### Problemas comuns
+
+| Sintoma | Causa provável | Solução |
+|---|---|---|
+| `python3 -m venv` falha | Falta o módulo de ambientes virtuais | `sudo apt install python3-venv` |
+| `uvicorn: command not found` | Ambiente virtual não está ativo | `source .venv/bin/activate` |
+| `ModuleNotFoundError: No module named 'repositorio'` | Comando rodado fora da pasta do projeto | `cd tython` e rode de novo |
+| A página não abre de outro computador | Servidor escutando só em `127.0.0.1`, firewall ou IP errado | Use `--host 0.0.0.0`, libere a porta e confira o IP com `hostname -I` |
+| `Address already in use` | A porta 8000 já está ocupada | Use outra porta, por exemplo `--port 8001` |
+
+---
+
+## 2. Estrutura do projeto
+
+tython/
+├── main.py                  # servidor web e rotas
+├── repositorio.py           # leitura/escrita de registros e validação
+├── teste_repositorio.py     # testes do repositório
+├── limpar_dados.py          # script para apagar o conteúdo de dados/
+├── lexicons/                # esquemas (regras) de cada tipo de registro
+│   ├── conhecimentos/
+│   │   └── <chave>.json
+│   └── usuarios/
+│       └── <usuario>/
+│           ├── aprender/
+├── privado/                 # (futuro) contas e senhas, nunca versionado
+├── .gitignore
+└── README.md
+```
+
+Pastas criadas localmente e ignoradas pelo git: `.venv/` (ambiente virtual) e `__pycache__/` (cache do Python).
+
+### Arquivos de código
+
+| Arquivo | Função |
+|---|---|
+| `main.py` | Define o servidor web (FastAPI) e as rotas que o navegador acessa. Não guarda regras de validação: delega isso ao `repositorio.py`. |
+| `repositorio.py` | Salva, lê e lista registros nas pastas de `dados/`, valida cada um contra o lexicon correspondente e protege contra nomes de arquivo perigosos. É onde a lista de coleções (`COLECOES`) é definida. |
+| `teste_repositorio.py` | Testa criação, leitura, listagem e validação. **Apaga `dados/` ao começar.** |
+| `limpar_dados.py` | Apaga o conteúdo de `dados/`. Rodado direto, pede que se digite `APAGAR` para confirmar. Também exporta a função `limpar_dados()`, usada pelo teste. |
+
+Para apagar os dados manualmente:
+
+```bash
+python limpar_dados.py
+```
+
+### `lexicons/`
+
+Cada arquivo descreve **como é** um tipo de registro: quais campos existem, quais são obrigatórios, tipos e limites. O formato é inspirado nos lexicons do AT Protocol:
+
+```json
+{
+  "lexicon": 1,
+  "id": "tython.interesse",
+  "defs": {
+    "main": {
+      "type": "record",
+      "record": {
+        "type": "object",
+        "required": ["conhecimento", "criadoEm"],
+        "properties": {
+          "conhecimento": { "type": "string", "maxLength": 64 },
+          "criadoEm": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}
+```
+
+Tipos de campo que o validador entende hoje: `object`, `string` (com `maxLength`, `enum` e `format: datetime`), `array` (com `maxLength` e `items`) e `integer`.
+
+### `dados/`
+
+É a **fonte da verdade** do Tython: tudo o que as pessoas cadastram vira um arquivo JSON legível, num caminho previsível.
+
+| Coleção | Onde fica | Lexicon | O que guarda |
+|---|---|---|---|
+| `conhecimentos` | `dados/conhecimentos/<chave>.json` | `conhecimento` | Um conhecimento, compartilhado por toda a comunidade (ex.: OpenSCAD). |
+| `aprender` | `dados/usuarios/<usuario>/aprender/<chave>.json` | `interesse` | Uma pessoa quer aprender um conhecimento. |
+| `ensinar` | `dados/usuarios/<usuario>/ensinar/<chave>.json` | `interesse` | Uma pessoa pode ensinar um conhecimento. |
+
+Como ler um caminho: em `dados/usuarios/ana/ensinar/openscad.json`, a coleção é `ensinar`, o usuário é `ana` e a chave (que é também o nome do conhecimento) é `openscad`.
+
+Exemplo de registro (`dados/usuarios/ana/ensinar/openscad.json`):
+
+```json
+{
+  "$type": "tython.interesse",
+  "conhecimento": "openscad",
+  "criadoEm": "2026-12-06T10:05:00Z"
+}
+```
+
+O `$type` é preenchido automaticamente com o `id` do lexicon, para cada arquivo dizer a que tipo pertence mesmo fora do sistema.
+
+**Regras gerais:**
+
+- Nomes de pastas de usuário e chaves de registro aceitam apenas letras, números e hífen, com até 64 caracteres, começando por letra ou número. Isso impede que alguém escreva fora de `dados/` (ataque de *path traversal*).
+- Uma pessoa pode ter o mesmo conhecimento em `aprender` e em `ensinar`: os dois registros são independentes, e cada pasta guarda exatamente o que a pessoa declarou.
+- Datas seguem o formato `AAAA-MM-DDTHH:MM:SSZ`, em UTC.
+- Cada arquivo é gravado primeiro num `.tmp` e depois renomeado, para que uma queda de energia nunca deixe um JSON cortado pela metade.
+- Por enquanto `dados/` é versionada no git, como exemplo funcional. Quando o Tython for usado com pessoas reais, ela deve deixar de ser versionada.
+
+### `privado/` (futuro)
+
+Reservada para contas e senhas (sempre como *hash*, nunca em texto puro). Está no `.gitignore` e **nunca deve ser publicada**. Ainda não existe no repositório porque o git não registra pastas vazias.│           │   └── <chave>.json
+│           └── ensinar/
+│               └── <chave>.json
+│   ├── conhecimento.json
+│   └── interesse.json
+├── dados/                   # os dados em si: um arquivo JSON por registro
+

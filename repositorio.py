@@ -30,7 +30,7 @@ class RegistroNaoEncontrado(Exception):
 def _nome_seguro(nome, o_que):
     if not isinstance(nome, str) or not NOME_SEGURO.match(nome):
         raise ErroValidacao(
-            f"{o_que} inválido: use só letras maiúsculas, letras minúsculas, números e hífen"
+            f"{o_que} inválido: use só letras minúsculas, números e hífen"
         )
     return nome
 
