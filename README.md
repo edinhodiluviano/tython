@@ -50,10 +50,10 @@ source .venv/bin/activate
 
 Quando o ambiente está ativo, aparece `(.venv)` no começo da linha do terminal. **Toda vez que abrir um terminal novo para trabalhar no projeto, repita o `source .venv/bin/activate`.**
 
-**3. Instale as dependências:**
+**3. Instale as dependências** (a lista fica no arquivo `requirements.txt`):
 
 ```bash
-pip install fastapi "uvicorn[standard]"
+pip install -r requirements.txt
 ```
 
 **4. (Opcional) Rode o teste para conferir que tudo funciona:**
@@ -125,17 +125,25 @@ E reinicie o servidor.
 
 ## 2. Estrutura do projeto
 
+```
 tython/
 ├── main.py                  # servidor web e rotas
 ├── repositorio.py           # leitura/escrita de registros e validação
 ├── teste_repositorio.py     # testes do repositório
 ├── limpar_dados.py          # script para apagar o conteúdo de dados/
+├── requirements.txt         # bibliotecas necessárias (pip install -r requirements.txt)
 ├── lexicons/                # esquemas (regras) de cada tipo de registro
+│   ├── conhecimento.json
+│   └── interesse.json
+├── dados/                   # os dados em si: um arquivo JSON por registro
 │   ├── conhecimentos/
 │   │   └── <chave>.json
 │   └── usuarios/
 │       └── <usuario>/
 │           ├── aprender/
+│           │   └── <chave>.json
+│           └── ensinar/
+│               └── <chave>.json
 ├── privado/                 # (futuro) contas e senhas, nunca versionado
 ├── .gitignore
 └── README.md
@@ -218,10 +226,4 @@ O `$type` é preenchido automaticamente com o `id` do lexicon, para cada arquivo
 
 ### `privado/` (futuro)
 
-Reservada para contas e senhas (sempre como *hash*, nunca em texto puro). Está no `.gitignore` e **nunca deve ser publicada**. Ainda não existe no repositório porque o git não registra pastas vazias.│           │   └── <chave>.json
-│           └── ensinar/
-│               └── <chave>.json
-│   ├── conhecimento.json
-│   └── interesse.json
-├── dados/                   # os dados em si: um arquivo JSON por registro
-
+Reservada para contas e senhas (sempre como *hash*, nunca em texto puro). Está no `.gitignore` e **nunca deve ser publicada**. Ainda não existe no repositório porque o git não registra pastas vazias.
