@@ -4,8 +4,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-RAIZ = Path(__file__).parent
-PASTA_DADOS = RAIZ / "dados"
+from config import RAIZ, PASTA_DADOS
+
 PASTA_LEXICONS = RAIZ / "lexicons"
 
 # Quais coleções existem, qual lexicon valida cada uma e onde ficam.

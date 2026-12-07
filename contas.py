@@ -5,9 +5,9 @@ import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from repositorio import NOME_SEGURO, RAIZ
+from repositorio import NOME_SEGURO
+from config import PASTA_PRIVADO
 
-PASTA_PRIVADO = RAIZ / "privado"
 PASTA_CONTAS = PASTA_PRIVADO / "contas"
 PASTA_SESSOES = PASTA_PRIVADO / "sessoes"
 
