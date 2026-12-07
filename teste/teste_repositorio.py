@@ -1,5 +1,11 @@
 from datetime import datetime, timezone
 
+import sys
+from pathlib import Path
+
+# Deixa o Python enxergar os módulos da raiz do projeto (repositorio, contas, config...)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from limpar_dados import limpar_dados
 from repositorio import (
     salvar_registro, ler_registro, listar_registros,

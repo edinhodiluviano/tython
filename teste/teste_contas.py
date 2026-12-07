@@ -2,6 +2,12 @@ import tempfile
 from datetime import timedelta
 from pathlib import Path
 
+import sys
+from pathlib import Path
+
+# Deixa o Python enxergar os módulos da raiz do projeto (repositorio, contas, config...)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import contas
 from contas import ErroConta, UsuarioNaoEncontrado, SenhaIncorreta
 
