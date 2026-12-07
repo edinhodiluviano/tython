@@ -2,5 +2,5 @@
 __pycache__/
 *.pyc
 *.tmp
-/dados
+/dados/*
 /teste/dados/privado/sessoes/

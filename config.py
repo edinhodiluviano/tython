@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 RAIZ = Path(__file__).parent.resolve()

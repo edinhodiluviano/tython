@@ -1,8 +1,15 @@
 import getpass
 import sys
 
+from config import DADOS_TESTE, PASTA_PRIVADO
 from contas import criar_conta, ErroConta
 
+print(f"A conta será criada em: {PASTA_PRIVADO / 'contas'}")
+if DADOS_TESTE:
+    print("ATENÇÃO: modo de teste ativo. Essa pasta é PÚBLICA (vai para o GitHub).")
+    if input("Continuar mesmo assim? (s/N): ").lower() != "s":
+        sys.exit("Cancelado.")
+        
 usuario = input("Usuário: ")
 senha = getpass.getpass("Senha: ")
 if getpass.getpass("Repita a senha: ") != senha:
