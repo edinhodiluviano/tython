@@ -142,3 +142,18 @@ def mover_registro(colecao_origem, colecao_destino, chave, usuario=None):
         raise ErroValidacao(f"{colecao_destino}/{chave} já existe")
     destino.parent.mkdir(parents=True, exist_ok=True)
     os.replace(origem, destino)
+
+
+def listar_usuarios():
+    pasta = PASTA_DADOS / "usuarios"
+    if not pasta.exists():
+        return []
+    return sorted(
+        p.name for p in pasta.iterdir()
+        if p.is_dir() and NOME_SEGURO.match(p.name)
+    )
+
+
+def usuarios_com_registro(colecao, chave):
+    """Quais usuários têm este registro? Ex.: quem quer aprender 'openscad'."""
+    return [u for u in listar_usuarios() if _caminho(colecao, chave, u).exists()]
