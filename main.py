@@ -3,15 +3,19 @@ import unicodedata
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
+import contas
+from contas import ErroLogin
 from repositorio import (
     salvar_registro, ler_registro, listar_registros, usuarios_com_registro,
     ErroValidacao, RegistroNaoEncontrado,
 )
 
 app = FastAPI(title="Tython")
+
+COOKIE_SESSAO = "tython_sessao"
 
 
 def agora():
@@ -32,6 +36,51 @@ def exigir_conhecimento(chave):
         raise HTTPException(status_code=404, detail="Conhecimento não encontrado")
     except ErroValidacao as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+# ---------- Login ----------
+
+class Login(BaseModel):
+    usuario: str
+    senha: str
+
+
+def usuario_logado(request: Request):
+    """Dependência: devolve quem está logado ou recusa o pedido (401)."""
+    usuario = contas.usuario_da_sessao(request.cookies.get(COOKIE_SESSAO))
+    if usuario is None:
+        raise HTTPException(status_code=401, detail="Você precisa estar logado")
+    return usuario
+
+
+@app.post("/login")
+def login(dados: Login, response: Response):
+    try:
+        usuario = contas.autenticar(dados.usuario, dados.senha)
+    except ErroLogin as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+    token = contas.criar_sessao(usuario)
+    response.set_cookie(
+        key=COOKIE_SESSAO,
+        value=token,
+        max_age=int(contas.SESSAO_DURACAO.total_seconds()),
+        httponly=True,    # o JavaScript da página não consegue ler este cookie
+        samesite="lax",   # não é enviado em pedidos disparados por outros sites
+    )
+    return {"usuario": usuario}
+
+
+@app.post("/logout")
+def logout(request: Request, response: Response):
+    contas.encerrar_sessao(request.cookies.get(COOKIE_SESSAO))
+    response.delete_cookie(COOKIE_SESSAO)
+    return {"mensagem": "Sessão encerrada"}
+
+
+@app.get("/eu")
+def quem_sou_eu(usuario: str = Depends(usuario_logado)):
+    return {"usuario": usuario}
 
 
 # ---------- Conhecimentos ----------
@@ -57,7 +106,7 @@ def obter_conhecimento(chave: str):
     return exigir_conhecimento(chave)
 
 
-@app.post("/conhecimentos", status_code=201)
+@app.post("/conhecimentos", status_code=201, dependencies=[Depends(usuario_logado)])
 def criar_conhecimento(novo: NovoConhecimento):
     chave = gerar_chave(novo.nome)
     if not chave:
@@ -115,13 +164,13 @@ def listar_interesses(colecao, usuario):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@app.post("/usuarios/{usuario}/aprender", status_code=201)
-def quero_aprender(usuario: str, dados: NovoInteresse):
+@app.post("/eu/aprender", status_code=201)
+def quero_aprender(dados: NovoInteresse, usuario: str = Depends(usuario_logado)):
     return registrar_interesse("aprender", usuario, dados)
 
 
-@app.post("/usuarios/{usuario}/ensinar", status_code=201)
-def posso_ensinar(usuario: str, dados: NovoInteresse):
+@app.post("/eu/ensinar", status_code=201)
+def posso_ensinar(dados: NovoInteresse, usuario: str = Depends(usuario_logado)):
     return registrar_interesse("ensinar", usuario, dados)
 
 
