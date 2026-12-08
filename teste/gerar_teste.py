@@ -6,14 +6,13 @@ from pathlib import Path
 # Deixa o Python enxergar os módulos da raiz do projeto (repositorio, contas, config...)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import PASTA_PRIVADO
+from config import DADOS_TESTE, PASTA_PRIVADO, RAIZ
 from contas import criar_conta
 from limpar_dados import limpar_dados
 from repositorio import salvar_registro
 
 # Trava de segurança: nunca apagar o privado/ verdadeiro.
-assert PASTA_PRIVADO.name == "privado" and PASTA_PRIVADO.parent.name == "teste"
-
+assert (RAIZ / "teste") in PASTA_PRIVADO.parents
 DATA = "2026-01-01T00:00:00Z"
 
 CONHECIMENTOS = {
