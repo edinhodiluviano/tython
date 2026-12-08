@@ -3,6 +3,8 @@ from unittest.mock import patch
 import pytest
 
 import contas
+import limpar_dados
+import repositorio
 
 
 @pytest.fixture
@@ -17,3 +19,15 @@ def pasta_privado(tmp_path):
         patch.object(contas, "PASTA_SESSOES", tmp_path / "sessoes"),
     ):
         yield tmp_path
+
+
+@pytest.fixture
+def pasta_dados(tmp_path):
+    """Faz repositorio e limpar_dados usarem uma pasta temporária,
+    sem tocar em teste/dados/publico/."""
+    pasta = tmp_path / "publico"
+    with (
+        patch.object(repositorio, "PASTA_DADOS", pasta),
+        patch.object(limpar_dados, "PASTA_DADOS", pasta),
+    ):
+        yield pasta
