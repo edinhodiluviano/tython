@@ -56,15 +56,13 @@ Quando o ambiente está ativo, aparece `(.venv)` no começo da linha do terminal
 pip install -r requirements.txt
 ```
 
-**4. (Opcional) Rode o teste para conferir que tudo funciona:**
+**4. (Opcional) Rode os testes para conferir que tudo funciona:**
 
 ```bash
-python teste_repositorio.py
+pytest
 ```
 
-Deve terminar com `Todos os testes passaram.`
-
-> ⚠️ **Este teste APAGA tudo em `dados/` antes de começar** e recria os dados de exemplo. Nunca o rode num servidor que já tenha dados reais.
+Deve terminar com `passed` e nenhum `failed`. Os testes usam uma pasta temporária e não mexem nos dados do projeto.
 
 **5. Inicie o servidor:**
 
@@ -129,7 +127,11 @@ E reinicie o servidor.
 tython/
 ├── main.py                  # servidor web e rotas
 ├── repositorio.py           # leitura/escrita de registros e validação
-├── teste_repositorio.py     # testes do repositório
+├── pyproject.toml           # configuração do pytest
+├── teste/                   # testes automatizados (rode com: pytest)
+│   ├── conftest.py          # fixtures compartilhadas pelos testes
+│   ├── test_contas.py
+│   └── test_repositorio.py
 ├── limpar_dados.py          # script para apagar o conteúdo de dados/
 ├── requirements.txt         # bibliotecas necessárias (pip install -r requirements.txt)
 ├── lexicons/                # esquemas (regras) de cada tipo de registro
@@ -157,8 +159,8 @@ Pastas criadas localmente e ignoradas pelo git: `.venv/` (ambiente virtual) e `_
 |---|---|
 | `main.py` | Define o servidor web (FastAPI) e as rotas que o navegador acessa. Não guarda regras de validação: delega isso ao `repositorio.py`. |
 | `repositorio.py` | Salva, lê e lista registros nas pastas de `dados/`, valida cada um contra o lexicon correspondente e protege contra nomes de arquivo perigosos. É onde a lista de coleções (`COLECOES`) é definida. |
-| `teste_repositorio.py` | Testa criação, leitura, listagem e validação. **Apaga `dados/` ao começar.** |
-| `limpar_dados.py` | Apaga o conteúdo de `dados/`. Rodado direto, pede que se digite `APAGAR` para confirmar. Também exporta a função `limpar_dados()`, usada pelo teste. |
+| `teste/` | Testes automatizados, rodados com `pytest`. Usam uma pasta temporária, então não apagam nem alteram dados. |
+| `limpar_dados.py` | Apaga o conteúdo de `dados/`. Rodado direto, pede que se digite `APAGAR` para confirmar. Também exporta a função `limpar_dados()`, que tem um teste em `teste/test_repositorio.py`. |
 
 Para apagar os dados manualmente:
 
