@@ -16,20 +16,20 @@ Rede social local para pequenas comunidades (escolas, clubes, hackerspaces). Nel
 ### Requisitos
 
 - Linux (desenvolvido no Raspberry Pi OS; os comandos valem também para Ubuntu e outras distribuições baseadas em Debian)
-- Python 3.9 ou mais novo
-- `git`, `python3-venv` e `python3-pip`
+- Python 3.13 (qualquer 3.13.x), que já vem no Debian 13 e no Raspberry Pi OS baseado nele
+- `git` e `python3-venv`
 
 Confira a versão do Python:
 
 ```bash
-python3 --version
+python3.13 --version
 ```
 
 Instale o que faltar:
 
 ```bash
 sudo apt update
-sudo apt install git python3 python3-venv python3-pip
+sudo apt install git python3.13 python3-venv
 ```
 
 ### Passo a passo
@@ -44,19 +44,25 @@ cd tython
 **2. Crie e ative o ambiente virtual.** Ele é uma "caixa" isolada de bibliotecas só para este projeto, para não bagunçar o Python do sistema:
 
 ```bash
-python3 -m venv .venv
+python3.13 -m venv .venv
 source .venv/bin/activate
 ```
 
 Quando o ambiente está ativo, aparece `(.venv)` no começo da linha do terminal. **Toda vez que abrir um terminal novo para trabalhar no projeto, repita o `source .venv/bin/activate`.**
 
-**3. Instale as dependências** (a lista fica no arquivo `requirements.txt`):
+**3. Instale o uv dentro do ambiente virtual.** O [uv](https://docs.astral.sh/uv/) é o gerenciador de dependências do projeto. Instalado assim, ele fica só no `.venv/`, e não no sistema:
 
 ```bash
-pip install -r requirements.txt
+pip install uv==0.13.13
 ```
 
-**4. (Opcional) Rode os testes para conferir que tudo funciona:**
+**4. Instale as dependências** (a lista fica no `pyproject.toml`, e as versões exatas no `uv.lock`):
+
+```bash
+uv sync
+```
+
+**5. (Opcional) Rode os testes para conferir que tudo funciona:**
 
 ```bash
 pytest
@@ -64,24 +70,24 @@ pytest
 
 Deve terminar com `passed` e nenhum `failed`. Os testes usam uma pasta temporária e não mexem nos dados do projeto.
 
-**5. Inicie o servidor:**
+**6. Inicie o servidor:**
 
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 8000
+uvicorn tython.main:app --host 0.0.0.0 --port 8000
 ```
 
 Durante o desenvolvimento, acrescente `--reload` para o servidor reiniciar sozinho a cada alteração de código:
 
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn tython.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-**6. Acesse no navegador:**
+**7. Acesse no navegador:**
 
 - Na própria máquina: <http://localhost:8000>
 - Documentação interativa gerada automaticamente (permite testar as rotas): <http://localhost:8000/docs>
 
-**7. Para parar o servidor**, pressione `Ctrl+C` no terminal.
+**8. Para parar o servidor**, pressione `Ctrl+C` no terminal.
 
 ### Acessando de outro computador da rede
 
@@ -104,18 +110,20 @@ sudo ufw allow 8000/tcp
 Dentro da pasta do projeto:
 
 ```bash
+source .venv/bin/activate
 git pull
+uv sync
 ```
 
-E reinicie o servidor.
+E reinicie o servidor. O `uv sync` instala dependências novas, se houver.
 
 ### Problemas comuns
 
 | Sintoma | Causa provável | Solução |
 |---|---|---|
-| `python3 -m venv` falha | Falta o módulo de ambientes virtuais | `sudo apt install python3-venv` |
-| `uvicorn: command not found` | Ambiente virtual não está ativo | `source .venv/bin/activate` |
-| `ModuleNotFoundError: No module named 'repositorio'` | Comando rodado fora da pasta do projeto | `cd tython` e rode de novo |
+| `python3.13 -m venv` falha | Falta o módulo de ambientes virtuais | `sudo apt install python3-venv` |
+| `uv: command not found` ou `uvicorn: command not found` | Ambiente virtual não está ativo | `source .venv/bin/activate` |
+| `ModuleNotFoundError: No module named 'tython'` | Comando rodado fora da pasta do projeto | `cd tython` e rode de novo |
 | A página não abre de outro computador | Servidor escutando só em `127.0.0.1`, firewall ou IP errado | Use `--host 0.0.0.0`, libere a porta e confira o IP com `hostname -I` |
 | `Address already in use` | A porta 8000 já está ocupada | Use outra porta, por exemplo `--port 8001` |
 
@@ -125,18 +133,22 @@ E reinicie o servidor.
 
 ```
 tython/
-├── main.py                  # servidor web e rotas
-├── repositorio.py           # leitura/escrita de registros e validação
-├── pyproject.toml           # configuração do pytest
+├── tython/                  # código de produção (pacote Python)
+│   ├── main.py              # servidor web e rotas
+│   ├── repositorio.py       # leitura/escrita de registros e validação
+│   ├── contas.py            # contas, senhas, sessões e convites
+│   ├── config.py            # caminhos das pastas de dados
+│   └── lexicons/            # esquemas (regras) de cada tipo de registro
+│       ├── conhecimento.json
+│       └── interesse.json
+├── pyproject.toml           # dependências, versão do Python e configuração do pytest
+├── uv.lock                  # versões exatas das dependências (gerado pelo uv)
 ├── teste/                   # testes automatizados (rode com: pytest)
 │   ├── conftest.py          # fixtures compartilhadas pelos testes
 │   ├── test_contas.py
 │   └── test_repositorio.py
 ├── limpar_dados.py          # script para apagar o conteúdo de dados/
-├── requirements.txt         # bibliotecas necessárias (pip install -r requirements.txt)
-├── lexicons/                # esquemas (regras) de cada tipo de registro
-│   ├── conhecimento.json
-│   └── interesse.json
+├── criar_conta.py           # script para criar uma conta pelo terminal
 ├── dados/                   # os dados em si: um arquivo JSON por registro
 │   ├── conhecimentos/
 │   │   └── <chave>.json
@@ -157,8 +169,8 @@ Pastas criadas localmente e ignoradas pelo git: `.venv/` (ambiente virtual) e `_
 
 | Arquivo | Função |
 |---|---|
-| `main.py` | Define o servidor web (FastAPI) e as rotas que o navegador acessa. Não guarda regras de validação: delega isso ao `repositorio.py`. |
-| `repositorio.py` | Salva, lê e lista registros nas pastas de `dados/`, valida cada um contra o lexicon correspondente e protege contra nomes de arquivo perigosos. É onde a lista de coleções (`COLECOES`) é definida. |
+| `tython/main.py` | Define o servidor web (FastAPI) e as rotas que o navegador acessa. Não guarda regras de validação: delega isso ao `tython/repositorio.py`. |
+| `tython/repositorio.py` | Salva, lê e lista registros nas pastas de `dados/`, valida cada um contra o lexicon correspondente e protege contra nomes de arquivo perigosos. É onde a lista de coleções (`COLECOES`) é definida. |
 | `teste/` | Testes automatizados, rodados com `pytest`. Usam uma pasta temporária, então não apagam nem alteram dados. |
 | `limpar_dados.py` | Apaga o conteúdo de `dados/`. Rodado direto, pede que se digite `APAGAR` para confirmar. Também exporta a função `limpar_dados()`, que tem um teste em `teste/test_repositorio.py`. |
 
@@ -168,7 +180,7 @@ Para apagar os dados manualmente:
 python limpar_dados.py
 ```
 
-### `lexicons/`
+### `tython/lexicons/`
 
 Cada arquivo descreve **como é** um tipo de registro: quais campos existem, quais são obrigatórios, tipos e limites. O formato é inspirado nos lexicons do AT Protocol:
 

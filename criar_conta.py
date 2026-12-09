@@ -1,8 +1,8 @@
 import getpass
 import sys
 
-from config import DADOS_TESTE, PASTA_PRIVADO
-from contas import criar_conta, ErroConta
+from tython.config import DADOS_TESTE, PASTA_PRIVADO
+from tython.contas import criar_conta, ErroConta
 
 print(f"A conta será criada em: {PASTA_PRIVADO / 'contas'}")
 if DADOS_TESTE:

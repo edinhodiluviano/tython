@@ -3,8 +3,8 @@ from unittest.mock import patch
 
 import pytest
 
-import contas
-from contas import ErroConta, SenhaIncorreta, UsuarioNaoEncontrado
+from tython import contas
+from tython.contas import ErroConta, SenhaIncorreta, UsuarioNaoEncontrado
 
 SENHA_ANA = "senha-da-ana-1"
 

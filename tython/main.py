@@ -6,9 +6,9 @@ from typing import List, Optional
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
-import contas
-from contas import ErroConta, ErroLogin, SemPermissao, UsuarioJaExiste
-from repositorio import (
+from tython import contas
+from tython.contas import ErroConta, ErroLogin, SemPermissao, UsuarioJaExiste
+from tython.repositorio import (
     salvar_registro, ler_registro, listar_registros, usuarios_com_registro,
     ErroValidacao, RegistroNaoEncontrado,
 )
