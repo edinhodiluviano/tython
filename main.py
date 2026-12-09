@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
 import contas
-from contas import ErroLogin
+from contas import ErroConta, ErroLogin, SemPermissao, UsuarioJaExiste
 from repositorio import (
     salvar_registro, ler_registro, listar_registros, usuarios_com_registro,
     ErroValidacao, RegistroNaoEncontrado,
@@ -38,11 +38,20 @@ def exigir_conhecimento(chave):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-# ---------- Login ----------
+# ---------- Login e convites ----------
 
 class Login(BaseModel):
     usuario: str
     senha: str
+
+
+class NovoConvite(BaseModel):
+    usuario: str
+
+
+class TrocaDeSenha(BaseModel):
+    senha_atual: str
+    senha_nova: str
 
 
 def usuario_logado(request: Request):
@@ -50,6 +59,16 @@ def usuario_logado(request: Request):
     usuario = contas.usuario_da_sessao(request.cookies.get(COOKIE_SESSAO))
     if usuario is None:
         raise HTTPException(status_code=401, detail="Você precisa estar logado")
+    return usuario
+
+
+def usuario_ativo(usuario: str = Depends(usuario_logado)):
+    """Como usuario_logado, mas também exige que a senha provisória já tenha sido trocada."""
+    if contas.ler_conta(usuario)["precisaTrocarSenha"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Troque a senha provisória em POST /trocar-senha antes de continuar",
+        )
     return usuario
 
 
@@ -68,7 +87,10 @@ def login(dados: Login, response: Response):
         httponly=True,    # o JavaScript da página não consegue ler este cookie
         samesite="lax",   # não é enviado em pedidos disparados por outros sites
     )
-    return {"usuario": usuario}
+    return {
+        "usuario": usuario,
+        "precisaTrocarSenha": contas.ler_conta(usuario)["precisaTrocarSenha"],
+    }
 
 
 @app.post("/logout")
@@ -80,8 +102,46 @@ def logout(request: Request, response: Response):
 
 @app.get("/eu")
 def quem_sou_eu(usuario: str = Depends(usuario_logado)):
-    return {"usuario": usuario}
+    conta = contas.ler_conta(usuario)
+    return {
+        "usuario": usuario,
+        "mestre": conta["mestre"],
+        "mestres": conta["mestres"],
+        "podeConvidar": conta["podeConvidar"],
+        "precisaTrocarSenha": conta["precisaTrocarSenha"],
+    }
 
+
+@app.post("/trocar-senha")
+def trocar_senha(dados: TrocaDeSenha, usuario: str = Depends(usuario_logado)):
+    try:
+        contas.trocar_senha(usuario, dados.senha_atual, dados.senha_nova)
+    except ErroLogin as e:
+        raise HTTPException(status_code=401, detail=str(e))
+    except ErroConta as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"mensagem": "Senha alterada"}
+
+
+@app.post("/convites", status_code=201)
+def convidar(dados: NovoConvite, response: Response,
+             mestre: str = Depends(usuario_ativo)):
+    try:
+        usuario, senha = contas.convidar(mestre, dados.usuario)
+    except SemPermissao as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except UsuarioJaExiste as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except ErroConta as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    response.headers["Cache-Control"] = "no-store"   # não guardar esta resposta em cache
+    return {
+        "usuario": usuario,
+        "mestre": mestre,
+        "senhaProvisoria": senha,
+        "aviso": "Anote e entregue esta senha à pessoa convidada. Ela não será mostrada de novo.",
+    }
 
 # ---------- Conhecimentos ----------
 
@@ -106,7 +166,7 @@ def obter_conhecimento(chave: str):
     return exigir_conhecimento(chave)
 
 
-@app.post("/conhecimentos", status_code=201, dependencies=[Depends(usuario_logado)])
+@app.post("/conhecimentos", status_code=201, dependencies=[Depends(usuario_ativo)])
 def criar_conhecimento(novo: NovoConhecimento):
     chave = gerar_chave(novo.nome)
     if not chave:
@@ -165,12 +225,12 @@ def listar_interesses(colecao, usuario):
 
 
 @app.post("/eu/aprender", status_code=201)
-def quero_aprender(dados: NovoInteresse, usuario: str = Depends(usuario_logado)):
+def quero_aprender(dados: NovoInteresse, usuario: str = Depends(usuario_ativo)):
     return registrar_interesse("aprender", usuario, dados)
 
 
 @app.post("/eu/ensinar", status_code=201)
-def posso_ensinar(dados: NovoInteresse, usuario: str = Depends(usuario_logado)):
+def posso_ensinar(dados: NovoInteresse, usuario: str = Depends(usuario_ativo)):
     return registrar_interesse("ensinar", usuario, dados)
 
 

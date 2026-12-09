@@ -23,11 +23,13 @@ CONHECIMENTOS = {
 }
 
 USUARIOS = {
-    "ana":   {"senha": "demo-ana-123",   "aprender": ["eletronica-basica"], "ensinar": ["openscad", "python"]},
-    "bruno": {"senha": "demo-bruno-123", "aprender": ["openscad", "soldagem"], "ensinar": ["eletronica-basica"]},
-    "carla": {"senha": "demo-carla-123", "aprender": ["python"], "ensinar": ["soldagem"]},
+    "ana":   {"senha": "demo-ana-123",   "mestre": None,  "pode_convidar": True,
+              "aprender": ["eletronica-basica"], "ensinar": ["openscad", "python"]},
+    "bruno": {"senha": "demo-bruno-123", "mestre": "ana", "pode_convidar": False,
+              "aprender": ["openscad", "soldagem"], "ensinar": ["eletronica-basica"]},
+    "carla": {"senha": "demo-carla-123", "mestre": "ana", "pode_convidar": False,
+              "aprender": ["python"], "ensinar": ["soldagem"]},
 }
-
 print("Recriando os dados de teste...")
 limpar_dados()
 shutil.rmtree(PASTA_PRIVADO, ignore_errors=True)
@@ -38,7 +40,8 @@ for chave, (nome, descricao, tags) in CONHECIMENTOS.items():
     })
 
 for usuario, info in USUARIOS.items():
-    criar_conta(usuario, info["senha"])
+    criar_conta(usuario, info["senha"],
+                mestre=info["mestre"], pode_convidar=info["pode_convidar"])
     for colecao in ("aprender", "ensinar"):
         for chave in info[colecao]:
             salvar_registro(colecao, chave, {

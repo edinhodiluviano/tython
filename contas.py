@@ -38,6 +38,12 @@ class UsuarioNaoEncontrado(ErroLogin):
 class SenhaIncorreta(ErroLogin):
     pass
 
+class UsuarioJaExiste(ErroConta):
+    pass
+
+
+class SemPermissao(Exception):
+    pass
 
 def agora():
     return datetime.now(timezone.utc)
@@ -89,6 +95,12 @@ def _validar_senha(senha):
 
 # ---------- Senhas ----------
 
+ALFABETO_SENHA = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def gerar_senha_provisoria(tamanho=12):
+    return "".join(secrets.choice(ALFABETO_SENHA) for _ in range(tamanho))
+
 def gerar_hash(senha):
     sal = os.urandom(16)
     h = hashlib.scrypt(
@@ -116,33 +128,75 @@ def conferir_hash(senha, guardado):
 
 # ---------- Contas ----------
 
-def criar_conta(usuario, senha):
+def criar_conta(usuario, senha, mestre=None, pode_convidar=True,
+                precisa_trocar_senha=False):
     usuario = _normalizar_usuario(usuario)
     _validar_senha(senha)
     caminho = PASTA_CONTAS / f"{usuario}.json"
     if caminho.exists():
-        raise ErroConta("já existe uma conta com esse usuário")
+        raise UsuarioJaExiste("já existe uma conta com esse usuário")
     _gravar_json(caminho, {
         "usuario": usuario,
         "senhaHash": gerar_hash(senha),
         "criadoEm": agora().strftime(FORMATO_DATA),
+        "mestre": mestre,                       # quem convidou (None se criada pelo terminal)
+        "mestres": [mestre] if mestre else [],  # quem pode resetar a senha
+        "podeConvidar": pode_convidar,
+        "precisaTrocarSenha": precisa_trocar_senha,
     })
     return usuario
 
 
-def autenticar(usuario, senha):
-    """Devolve o usuário se a senha estiver certa; senão levanta
-    UsuarioNaoEncontrado ou SenhaIncorreta."""
+def ler_conta(usuario):
+    """Devolve a conta (dicionário) ou None se não existir.
+    Campos que contas antigas não têm recebem um valor padrão."""
     try:
         usuario = _normalizar_usuario(usuario)
         conta = _ler_json(PASTA_CONTAS / f"{usuario}.json")
     except (ErroConta, FileNotFoundError):
-        raise UsuarioNaoEncontrado("Usuário não encontrado") from None
+        return None
+    conta.setdefault("mestre", None)
+    conta.setdefault("mestres", [])
+    conta.setdefault("podeConvidar", False)
+    conta.setdefault("precisaTrocarSenha", False)
+    return conta
 
+def autenticar(usuario, senha):
+    """Devolve o usuário se a senha estiver certa; senão levanta
+    UsuarioNaoEncontrado ou SenhaIncorreta."""
+    conta = ler_conta(usuario)
+    if conta is None:
+        raise UsuarioNaoEncontrado("Usuário não encontrado")
     if not conferir_hash(senha if isinstance(senha, str) else "", conta["senhaHash"]):
         raise SenhaIncorreta("Senha incorreta")
-    return usuario
+    return conta["usuario"]
 
+def convidar(mestre, novo_usuario):
+    """O `mestre` convida `novo_usuario`.
+    Devolve (usuário, senha provisória). A senha só existe neste momento."""
+    conta_mestre = ler_conta(mestre)
+    if conta_mestre is None:
+        raise UsuarioNaoEncontrado("Usuário não encontrado")
+    if not conta_mestre["podeConvidar"]:
+        raise SemPermissao("Você não tem permissão para convidar")
+
+    senha = gerar_senha_provisoria()
+    usuario = criar_conta(
+        novo_usuario, senha,
+        mestre=conta_mestre["usuario"], precisa_trocar_senha=True,
+    )
+    return usuario, senha
+
+
+def trocar_senha(usuario, senha_atual, senha_nova):
+    usuario = autenticar(usuario, senha_atual)   # confere a senha atual
+    _validar_senha(senha_nova)
+    conta = ler_conta(usuario)
+    if conferir_hash(senha_nova, conta["senhaHash"]):
+        raise ErroConta("a nova senha deve ser diferente da atual")
+    conta["senhaHash"] = gerar_hash(senha_nova)
+    conta["precisaTrocarSenha"] = False
+    _gravar_json(PASTA_CONTAS / f"{usuario}.json", conta)
 
 # ---------- Sessões ----------
 
