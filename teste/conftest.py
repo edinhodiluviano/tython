@@ -19,7 +19,7 @@ def scrypt_rapido():
         yield
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def pasta_privado(tmp_path):
     """Faz o módulo contas gravar contas e sessões numa pasta temporária,
     sem tocar em teste/dados/privado/.
@@ -33,7 +33,7 @@ def pasta_privado(tmp_path):
         yield tmp_path
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def pasta_dados(tmp_path):
     """Faz repositorio e limpar_dados usarem uma pasta temporária,
     sem tocar em teste/dados/publico/."""
