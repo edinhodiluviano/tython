@@ -3,13 +3,13 @@ import shutil
 import sys
 from pathlib import Path
 
-# Deixa o Python enxergar os módulos da raiz do projeto (repositorio, contas, config...)
+# Deixa o Python enxergar o pacote tython e os scripts da raiz do projeto
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import DADOS_TESTE, PASTA_PRIVADO, RAIZ
-from contas import criar_conta
+from tython.config import DADOS_TESTE, PASTA_PRIVADO, RAIZ
+from tython.contas import criar_conta
 from limpar_dados import limpar_dados
-from repositorio import salvar_registro
+from tython.repositorio import salvar_registro
 
 # Trava de segurança: nunca apagar o privado/ verdadeiro.
 assert (RAIZ / "teste") in PASTA_PRIVADO.parents

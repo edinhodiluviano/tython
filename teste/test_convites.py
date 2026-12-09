@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-import contas
-from contas import (
+from tython import contas
+from tython.contas import (
     ErroConta, SemPermissao, SenhaIncorreta, UsuarioJaExiste, UsuarioNaoEncontrado,
 )
 

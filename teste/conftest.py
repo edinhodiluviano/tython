@@ -3,10 +3,10 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-import contas
+from tython import contas
 import limpar_dados
-import repositorio
-from main import app
+from tython import repositorio
+from tython.main import app
 
 
 @pytest.fixture(autouse=True)

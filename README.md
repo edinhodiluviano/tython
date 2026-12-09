@@ -73,13 +73,13 @@ Deve terminar com `passed` e nenhum `failed`. Os testes usam uma pasta temporár
 **6. Inicie o servidor:**
 
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 8000
+uvicorn tython.main:app --host 0.0.0.0 --port 8000
 ```
 
 Durante o desenvolvimento, acrescente `--reload` para o servidor reiniciar sozinho a cada alteração de código:
 
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn tython.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 **7. Acesse no navegador:**
@@ -123,7 +123,7 @@ E reinicie o servidor. O `uv sync` instala dependências novas, se houver.
 |---|---|---|
 | `python3.13 -m venv` falha | Falta o módulo de ambientes virtuais | `sudo apt install python3-venv` |
 | `uv: command not found` ou `uvicorn: command not found` | Ambiente virtual não está ativo | `source .venv/bin/activate` |
-| `ModuleNotFoundError: No module named 'repositorio'` | Comando rodado fora da pasta do projeto | `cd tython` e rode de novo |
+| `ModuleNotFoundError: No module named 'tython'` | Comando rodado fora da pasta do projeto | `cd tython` e rode de novo |
 | A página não abre de outro computador | Servidor escutando só em `127.0.0.1`, firewall ou IP errado | Use `--host 0.0.0.0`, libere a porta e confira o IP com `hostname -I` |
 | `Address already in use` | A porta 8000 já está ocupada | Use outra porta, por exemplo `--port 8001` |
 
@@ -133,8 +133,14 @@ E reinicie o servidor. O `uv sync` instala dependências novas, se houver.
 
 ```
 tython/
-├── main.py                  # servidor web e rotas
-├── repositorio.py           # leitura/escrita de registros e validação
+├── tython/                  # código de produção (pacote Python)
+│   ├── main.py              # servidor web e rotas
+│   ├── repositorio.py       # leitura/escrita de registros e validação
+│   ├── contas.py            # contas, senhas, sessões e convites
+│   ├── config.py            # caminhos das pastas de dados
+│   └── lexicons/            # esquemas (regras) de cada tipo de registro
+│       ├── conhecimento.json
+│       └── interesse.json
 ├── pyproject.toml           # dependências, versão do Python e configuração do pytest
 ├── uv.lock                  # versões exatas das dependências (gerado pelo uv)
 ├── teste/                   # testes automatizados (rode com: pytest)
@@ -142,9 +148,7 @@ tython/
 │   ├── test_contas.py
 │   └── test_repositorio.py
 ├── limpar_dados.py          # script para apagar o conteúdo de dados/
-├── lexicons/                # esquemas (regras) de cada tipo de registro
-│   ├── conhecimento.json
-│   └── interesse.json
+├── criar_conta.py           # script para criar uma conta pelo terminal
 ├── dados/                   # os dados em si: um arquivo JSON por registro
 │   ├── conhecimentos/
 │   │   └── <chave>.json
@@ -165,8 +169,8 @@ Pastas criadas localmente e ignoradas pelo git: `.venv/` (ambiente virtual) e `_
 
 | Arquivo | Função |
 |---|---|
-| `main.py` | Define o servidor web (FastAPI) e as rotas que o navegador acessa. Não guarda regras de validação: delega isso ao `repositorio.py`. |
-| `repositorio.py` | Salva, lê e lista registros nas pastas de `dados/`, valida cada um contra o lexicon correspondente e protege contra nomes de arquivo perigosos. É onde a lista de coleções (`COLECOES`) é definida. |
+| `tython/main.py` | Define o servidor web (FastAPI) e as rotas que o navegador acessa. Não guarda regras de validação: delega isso ao `tython/repositorio.py`. |
+| `tython/repositorio.py` | Salva, lê e lista registros nas pastas de `dados/`, valida cada um contra o lexicon correspondente e protege contra nomes de arquivo perigosos. É onde a lista de coleções (`COLECOES`) é definida. |
 | `teste/` | Testes automatizados, rodados com `pytest`. Usam uma pasta temporária, então não apagam nem alteram dados. |
 | `limpar_dados.py` | Apaga o conteúdo de `dados/`. Rodado direto, pede que se digite `APAGAR` para confirmar. Também exporta a função `limpar_dados()`, que tem um teste em `teste/test_repositorio.py`. |
 
@@ -176,7 +180,7 @@ Para apagar os dados manualmente:
 python limpar_dados.py
 ```
 
-### `lexicons/`
+### `tython/lexicons/`
 
 Cada arquivo descreve **como é** um tipo de registro: quais campos existem, quais são obrigatórios, tipos e limites. O formato é inspirado nos lexicons do AT Protocol:
 

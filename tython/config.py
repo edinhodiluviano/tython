@@ -1,6 +1,7 @@
 from pathlib import Path
 
-RAIZ = Path(__file__).parent.resolve()
+# Raiz do projeto (a pasta acima de tython/).
+RAIZ = Path(__file__).resolve().parent.parent
 
 DADOS_TESTE = True
 
