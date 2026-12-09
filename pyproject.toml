@@ -1,3 +1,20 @@
+[project]
+name = "tython"
+version = "0.1.0"
+description = "Rede social local para pequenas comunidades: cadastre conhecimentos e marque se quer aprender ou ensinar."
+readme = "README.md"
+authors = [{ name = "Gabriel Almeida" }]
+requires-python = "==3.13.*"
+dependencies = [
+    "fastapi[standard]>=0.166.0",
+    "uv==0.13.13",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["teste"]
 pythonpath = ["."]
