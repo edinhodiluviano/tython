@@ -2,7 +2,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from config import PASTA_DADOS
+from tython.config import PASTA_DADOS
 
 def contar_arquivos(pasta):
     return sum(1 for p in pasta.rglob("*") if p.is_file())

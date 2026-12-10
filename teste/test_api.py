@@ -1,6 +1,6 @@
 import pytest
 
-import contas
+from tython import contas
 
 SENHA_ANA = "senha-da-ana-1"
 SENHA_BRUNO = "senha-do-bruno-1"

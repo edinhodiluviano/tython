@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import pytest
 
 from limpar_dados import limpar_dados
-from repositorio import (
+from tython.repositorio import (
     ErroValidacao, RegistroNaoEncontrado,
     ler_registro, listar_registros, salvar_registro,
 )

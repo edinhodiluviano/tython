@@ -3,10 +3,10 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-import contas
+from tython import contas
 import limpar_dados
-import repositorio
-from main import app
+from tython import repositorio
+from tython.main import app
 
 
 @pytest.fixture(autouse=True)
@@ -19,7 +19,7 @@ def scrypt_rapido():
         yield
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def pasta_privado(tmp_path):
     """Faz o módulo contas gravar contas e sessões numa pasta temporária,
     sem tocar em teste/dados/privado/.
@@ -33,7 +33,7 @@ def pasta_privado(tmp_path):
         yield tmp_path
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def pasta_dados(tmp_path):
     """Faz repositorio e limpar_dados usarem uma pasta temporária,
     sem tocar em teste/dados/publico/."""

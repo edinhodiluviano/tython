@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-import contas
-from contas import (
+from tython import contas
+from tython.contas import (
     ErroConta, SemPermissao, SenhaIncorreta, UsuarioJaExiste, UsuarioNaoEncontrado,
 )
 
@@ -32,7 +32,7 @@ def test_convidar_cria_conta_com_mestre(ana_admin):
     """DADO que "ana" pode convidar
     QUANDO ela convida "Dani"
     ENTÃO nasce a conta "dani" com ana como mestre e única em mestres,
-        sem permissão de convidar e com a senha provisória a trocar"""
+        podendo convidar (o padrão) e com a senha provisória a trocar"""
     # execução
     usuario, provisoria = contas.convidar("ana", "Dani")
 
@@ -41,7 +41,7 @@ def test_convidar_cria_conta_com_mestre(ana_admin):
     assert usuario == "dani"
     assert conta["mestre"] == "ana"
     assert conta["mestres"] == ["ana"]
-    assert conta["podeConvidar"] is False
+    assert conta["podeConvidar"] is True
     assert conta["precisaTrocarSenha"] is True
     assert contas.autenticar("dani", provisoria) == "dani"
 
@@ -58,7 +58,7 @@ def test_convidar_recusa(ana_admin, convidante, convidado, erro):
         ou pede um usuário repetido ou malicioso
     ENTÃO o convite é recusado com o erro correspondente"""
     # preparação
-    contas.criar_conta("bruno", SENHA_BRUNO)
+    contas.criar_conta("bruno", SENHA_BRUNO, pode_convidar=False)
 
     # execução e verificação
     with pytest.raises(erro):
@@ -175,7 +175,7 @@ def test_api_convidar_sem_permissao(logar, ana_admin):
     QUANDO ele tenta convidar "dani" pela API
     ENTÃO o servidor responde 403 e a conta não é criada"""
     # preparação
-    contas.criar_conta("bruno", SENHA_BRUNO)
+    contas.criar_conta("bruno", SENHA_BRUNO, pode_convidar=False)
     bruno = logar("bruno", SENHA_BRUNO)
 
     # execução

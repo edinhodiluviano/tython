@@ -4,9 +4,9 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from config import RAIZ, PASTA_DADOS
+from tython.config import PASTA_DADOS
 
-PASTA_LEXICONS = RAIZ / "lexicons"
+PASTA_LEXICONS = Path(__file__).resolve().parent / "lexicons"
 
 # Quais coleções existem, qual lexicon valida cada uma e onde ficam.
 COLECOES = {

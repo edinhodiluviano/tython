@@ -5,8 +5,8 @@ import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from repositorio import NOME_SEGURO
-from config import PASTA_PRIVADO
+from tython.repositorio import NOME_SEGURO
+from tython.config import PASTA_PRIVADO
 
 PASTA_CONTAS = PASTA_PRIVADO / "contas"
 PASTA_SESSOES = PASTA_PRIVADO / "sessoes"
