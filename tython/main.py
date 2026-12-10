@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
 
+from tython import ui
 from tython import contas
 from tython.contas import ErroConta, ErroLogin, SemPermissao, UsuarioJaExiste
 from tython.repositorio import (
