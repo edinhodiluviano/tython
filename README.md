@@ -135,32 +135,46 @@ E reinicie o servidor. O `uv sync` instala dependências novas, se houver.
 tython/
 ├── tython/                  # código de produção (pacote Python)
 │   ├── main.py              # servidor web e rotas
+│   ├── config.py            # caminhos das pastas de dados
 │   ├── repositorio.py       # leitura/escrita de registros e validação
 │   ├── contas.py            # contas, senhas, sessões e convites
-│   ├── config.py            # caminhos das pastas de dados
-│   └── lexicons/            # esquemas (regras) de cada tipo de registro
-│       ├── conhecimento.json
-│       └── interesse.json
-├── pyproject.toml           # dependências, versão do Python e configuração do pytest
-├── uv.lock                  # versões exatas das dependências (gerado pelo uv)
-├── teste/                   # testes automatizados (rode com: pytest)
-│   ├── conftest.py          # fixtures compartilhadas pelos testes
-│   ├── test_contas.py
-│   └── test_repositorio.py
-├── limpar_dados.py          # script para apagar o conteúdo de dados/
+│   ├── ui.py                # rotas para User Interface (UI)
+│   ├── dados/               # dados do programa (ver abaixo em teste/dados/)
+│   │   └── ...
+│   ├── templates/           # templates para a UI (HTML)
+│   │   ├── base.html
+│   │   └── conhecimento.html
+│   └── lexicons/            # validador dos dados
+│       ├── conhecimento.json
+│       └── interesse.json
 ├── criar_conta.py           # script para criar uma conta pelo terminal
-├── dados/                   # os dados em si: um arquivo JSON por registro
-│   ├── conhecimentos/
-│   │   └── <chave>.json
-│   └── usuarios/
-│       └── <usuario>/
-│           ├── aprender/
-│           │   └── <chave>.json
-│           └── ensinar/
-│               └── <chave>.json
-├── privado/                 # (futuro) contas e senhas, nunca versionado
-├── .gitignore
-└── README.md
+├── limpar_dados.py          # script para apagar o conteúdo de dados/
+├── pyproject.toml
+├── teste
+│   ├── conftest.py
+│   ├── gerar_teste.py
+│   ├── test_*.py            # arquivos de teste automatizados
+│   └── dados/               # dados de exemplo para teste da plataforma
+│       ├── privado/         # pasta privada infomrações de login
+│       │   └── contas/
+│       │       ├── ana.json
+│       │       ├── bruno.json
+│       │       └── carla.json
+│       └── publico/         # dados publicos 
+│           ├── conhecimentos
+│           │   ├── eletronica-basica.json
+│           │   ├── openscad.json
+│           │   ├── python.json
+│           │   └── soldagem.json
+│           └── usuarios
+│               ├── ana
+│               │   ├── aprender
+│               │   │   └── eletronica-basica.json
+│               │   └── ensinar
+│               │       ├── openscad.json
+│               │       └── python.json
+│               ├── ...
+└── uv.lock
 ```
 
 Pastas criadas localmente e ignoradas pelo git: `.venv/` (ambiente virtual) e `__pycache__/` (cache do Python).
