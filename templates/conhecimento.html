@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ conhecimento.nome }} · Tython{% endblock %}
+
+{% block estilo %}
+<style>
+  /* Só layout: duas colunas no computador, uma embaixo da outra no celular. */
+  .colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 600px) { .colunas { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+<h1>{{ conhecimento.nome }}</h1>
+
+{% if conhecimento.descricao %}
+<p>{{ conhecimento.descricao }}</p>
+{% endif %}
+
+{% if conhecimento.tags %}
+<ul id="tags">
+  {% for tag in conhecimento.tags %}<li>{{ tag }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+<div class="colunas">
+  <section id="aprender">
+    <h2>Querem aprender</h2>
+    {% if aprender %}
+    <ul>{% for pessoa in aprender %}<li>{{ pessoa }}</li>{% endfor %}</ul>
+    {% else %}
+    <p>Ninguém por enquanto.</p>
+    {% endif %}
+  </section>
+
+  <section id="ensinar">
+    <h2>Podem ensinar</h2>
+    {% if ensinar %}
+    <ul>{% for pessoa in ensinar %}<li>{{ pessoa }}</li>{% endfor %}</ul>
+    {% else %}
+    <p>Ninguém por enquanto.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

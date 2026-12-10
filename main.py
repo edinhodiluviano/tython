@@ -6,6 +6,8 @@ from typing import List, Optional
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
+
+from tython import ui
 import contas
 from contas import ErroConta, ErroLogin, SemPermissao, UsuarioJaExiste
 from repositorio import (
@@ -14,6 +16,7 @@ from repositorio import (
 )
 
 app = FastAPI(title="Tython")
+app.include_router(ui.router)
 
 COOKIE_SESSAO = "tython_sessao"
 
