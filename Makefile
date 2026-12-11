@@ -3,7 +3,7 @@
 
 VENV := .venv/bin
 
-.PHONY: run dev test
+.PHONY: run dev test demo
 
 run:  ## Inicia o servidor
 	$(VENV)/uvicorn tython.main:app --host 0.0.0.0 --port 8000
@@ -13,3 +13,13 @@ dev:  ## Inicia o servidor recarregando a cada alteração no código
 
 test:  ## Roda os testes
 	$(VENV)/pytest
+
+# Os dados demo (contas ana, bruno e carla, mais alguns conhecimentos) ficam em
+# dados-demo.tar.gz, com as pastas publico/ e privado/ na raiz do arquivo.
+demo:  ## Carrega os dados demo em dados/ (só se dados/ estiver vazia)
+	@if find dados -mindepth 1 ! -name .gitkeep | grep -q .; then \
+		echo "dados/ não está vazia. Esvazie a pasta antes de carregar os dados demo."; \
+		exit 1; \
+	fi
+	tar -xzf dados-demo.tar.gz -C dados
+	@echo "Dados demo carregados em dados/."
