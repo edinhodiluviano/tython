@@ -3,7 +3,12 @@
 
 VENV := .venv/bin
 
-.PHONY: run dev test demo conta limpar
+.PHONY: setup run dev test demo conta limpar
+
+setup:  ## Cria o .venv/, instala o uv e as dependências do projeto
+	python3.13 -m venv .venv
+	$(VENV)/pip install uv==0.13.13
+	$(VENV)/uv sync
 
 run:  ## Inicia o servidor
 	$(VENV)/uvicorn tython.main:app --host 0.0.0.0 --port 8000

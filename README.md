@@ -41,30 +41,22 @@ git clone https://github.com/gfth4x07/tython.git
 cd tython
 ```
 
-**2. Crie e ative o ambiente virtual.** Ele é uma "caixa" isolada de bibliotecas só para este projeto, para não bagunçar o Python do sistema:
-
-```bash
-python3.13 -m venv .venv
-source .venv/bin/activate
-```
-
-Quando o ambiente está ativo, aparece `(.venv)` no começo da linha do terminal. **Toda vez que abrir um terminal novo para trabalhar no projeto, repita o `source .venv/bin/activate`.**
-
-**3. Instale o uv dentro do ambiente virtual.** O [uv](https://docs.astral.sh/uv/) é o gerenciador de dependências do projeto. Instalado assim, ele fica só no `.venv/`, e não no sistema:
-
-```bash
-pip install uv==0.13.13
-```
-
-**4. Instale as dependências** (a lista fica no `pyproject.toml`, e as versões exatas no `uv.lock`):
-
-```bash
-uv sync
-```
-
 A partir daqui, todos os comandos são do `make` e devem ser rodados **na raiz do projeto** (a pasta onde está o `Makefile`). Eles usam o `.venv/` direto, sem precisar ativá-lo.
 
-**5. (Opcional) Rode os testes para conferir que tudo funciona:**
+**2. Prepare o ambiente:**
+
+```bash
+make setup
+```
+
+Isso faz três coisas:
+- cria o ambiente virtual em `.venv/`, uma "caixa" isolada de bibliotecas só para este projeto, para não bagunçar o Python do sistema;
+- instala nele o [uv](https://docs.astral.sh/uv/), o gerenciador de dependências do projeto, na versão certa;
+- roda `uv sync`, que instala as dependências (a lista fica no `pyproject.toml`, e as versões exatas no `uv.lock`).
+
+Pode ser rodado de novo sem problema, por exemplo depois de um `git pull`.
+
+**3. (Opcional) Rode os testes para conferir que tudo funciona:**
 
 ```bash
 make test
@@ -72,7 +64,7 @@ make test
 
 Deve terminar com `passed` e nenhum `failed`. Os testes usam uma pasta temporária e não mexem nos dados do projeto.
 
-**6. (Opcional) Carregue os dados demo** (contas `ana`, `bruno` e `carla`, mais alguns conhecimentos). Só funciona com `dados/` vazia:
+**4. (Opcional) Carregue os dados demo** (contas `ana`, `bruno` e `carla`, mais alguns conhecimentos). Só funciona com `dados/` vazia:
 
 ```bash
 make demo
@@ -80,7 +72,7 @@ make demo
 
 Senhas das contas demo: `ana` → `demo-ana-123`, `bruno` → `demo-bruno-123`, `carla` → `demo-carla-123`.
 
-**7. Inicie o servidor:**
+**5. Inicie o servidor:**
 
 ```bash
 make run
@@ -88,12 +80,12 @@ make run
 
 Durante o desenvolvimento, use `make dev` para o servidor reiniciar sozinho a cada alteração de código.
 
-**8. Acesse no navegador:**
+**6. Acesse no navegador:**
 
 - Na própria máquina: <http://localhost:8000>
 - Documentação interativa gerada automaticamente (permite testar as rotas): <http://localhost:8000/docs>
 
-**9. Para parar o servidor**, pressione `Ctrl+C` no terminal.
+**7. Para parar o servidor**, pressione `Ctrl+C` no terminal.
 
 ### Acessando de outro computador da rede
 
@@ -116,17 +108,17 @@ sudo ufw allow 8000/tcp
 Dentro da pasta do projeto:
 
 ```bash
-source .venv/bin/activate
 git pull
-uv sync
+make setup
 ```
 
-E reinicie o servidor. O `uv sync` instala dependências novas, se houver.
+E reinicie o servidor. O `make setup` instala dependências novas, se houver.
 
 ### Comandos do Makefile
 
 | Comando | O que faz |
 |---|---|
+| `make setup` | Cria o `.venv/`, instala o uv e as dependências. Pode ser rodado de novo sem problema. |
 | `make run` | Inicia o servidor na porta 8000. |
 | `make dev` | Igual ao `make run`, mas reinicia a cada alteração de código. |
 | `make test` | Roda os testes automatizados. |
@@ -139,9 +131,8 @@ E reinicie o servidor. O `uv sync` instala dependências novas, se houver.
 | Sintoma | Causa provável | Solução |
 |---|---|---|
 | `python3.13 -m venv` falha | Falta o módulo de ambientes virtuais | `sudo apt install python3-venv` |
-| `uv: command not found` | Ambiente virtual não está ativo | `source .venv/bin/activate` |
 | `make: *** No rule to make target` | Comando rodado fora da raiz do projeto | `cd` para a pasta do `Makefile` e rode de novo |
-| `.venv/bin/uvicorn: No such file or directory` | Ambiente virtual não criado ou dependências não instaladas | Refaça os passos 2 a 4 |
+| `.venv/bin/uvicorn: No such file or directory` | Ambiente virtual não criado ou dependências não instaladas | `make setup` |
 | A página não abre de outro computador | Firewall ou IP errado | Libere a porta e confira o IP com `hostname -I` |
 | `Address already in use` | A porta 8000 já está ocupada | Pare o outro processo ou troque a porta no `Makefile` |
 
