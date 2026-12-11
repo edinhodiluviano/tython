@@ -3,7 +3,7 @@
 
 VENV := .venv/bin
 
-.PHONY: run dev test demo conta
+.PHONY: run dev test demo conta limpar
 
 run:  ## Inicia o servidor
 	$(VENV)/uvicorn tython.main:app --host 0.0.0.0 --port 8000
@@ -26,3 +26,10 @@ demo:  ## Carrega os dados demo em dados/ (só se dados/ estiver vazia)
 	fi
 	tar -xzf dados-demo.tar.gz -C dados
 	@echo "Dados demo carregados em dados/."
+
+limpar:  ## Apaga TUDO em dados/ (público e privado), pedindo confirmação
+	@echo "Isto vai APAGAR $$(find dados -type f ! -name .gitkeep | wc -l) arquivo(s) em dados/ (contas incluídas)."
+	@printf 'Para confirmar, digite exatamente "APAGAR": '; read resposta; \
+	if [ "$$resposta" != "APAGAR" ]; then echo "Cancelado. Nada foi apagado."; exit 1; fi
+	find dados -mindepth 1 ! -name .gitkeep -delete
+	@echo "Pronto."
