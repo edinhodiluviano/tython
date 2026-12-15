@@ -6,11 +6,13 @@ servidor JÁ rodando com os dados demo carregados (make demo + make run):
     make carga                      # dashboard em http://localhost:8089
     make carga usuarios=100 tempo=2m host=http://192.168.0.10:8000
 
-Atenção: as tarefas de escrita gravam interesses nos dados do servidor.
-Não rode contra dados/ de verdade.
+Atenção: as tarefas de escrita gravam interesses, criam/editam conhecimentos
+e criam contas (convites) nos dados do servidor. Não rode contra dados/ de
+verdade. Só são editados os conhecimentos criados pelo próprio teste.
 """
 import random
 import tarfile
+import uuid
 from pathlib import Path
 
 from locust import HttpUser, between, task
@@ -43,6 +45,9 @@ class Pessoa(HttpUser):
         self.client.post("/login", json={"usuario": self.usuario, "senha": senha})
         # GET /conhecimentos devolve {chave: registro}.
         self.chaves = list(self.client.get("/conhecimentos").json())
+        self.pode_convidar = self.client.get("/eu").json()["podeConvidar"]
+        # Conhecimentos criados por esta pessoa: os únicos que ela edita.
+        self.criados = {}   # chave -> nome
 
     def _chave(self):
         return random.choice(self.chaves)
@@ -59,7 +64,7 @@ class Pessoa(HttpUser):
 
     @task(3)
     def pagina_pessoa(self):
-        self.client.get(f"/ui/pessoas/{random.choice(CONTAS)}", name="/ui/pessoas/[usuario]")
+        self.client.get(f"/ui/usuarios/{random.choice(CONTAS)}", name="/ui/usuarios/[usuario]")
 
     @task(2)
     def arvore_de_convites(self):
@@ -78,6 +83,20 @@ class Pessoa(HttpUser):
     def eu(self):
         self.client.get("/eu")
 
+    @task(1)
+    def pagina_eu(self):
+        self.client.get("/ui/eu")
+
+    @task(2)
+    def obter_conhecimento(self):
+        self.client.get(f"/conhecimentos/{self._chave()}", name="/conhecimentos/[chave]")
+
+    @task(1)
+    def interesses_da_pessoa(self):
+        colecao = random.choice(["aprender", "ensinar"])
+        self.client.get(f"/usuarios/{random.choice(CONTAS)}/{colecao}",
+                        name=f"/usuarios/[usuario]/{colecao}")
+
     # ---------- Escrita ----------
 
     @task(1)
@@ -94,3 +113,59 @@ class Pessoa(HttpUser):
             # 409 = interesse já registrado: esperado quando a mesma pessoa repete.
             if resposta.status_code in (201, 409):
                 resposta.success()
+
+    # ---------- Criar / editar conhecimentos ----------
+
+    def _nome_unico(self):
+        return f"Carga {uuid.uuid4().hex[:12]}"
+
+    def _guardar_criado(self, chave, nome):
+        self.criados[chave] = nome
+        self.chaves.append(chave)
+
+    @task(1)
+    def criar_conhecimento_api(self):
+        nome = self._nome_unico()
+        resposta = self.client.post("/conhecimentos", json={
+            "nome": nome, "descricao": "Criado pelo teste de carga",
+            "tags": ["carga"],
+        })
+        if resposta.status_code == 201:
+            self._guardar_criado(resposta.json()["chave"], nome)
+
+    @task(1)
+    def criar_conhecimento_ui(self):
+        nome = self._nome_unico()
+        self.client.get("/ui/novo-conhecimento")
+        resposta = self.client.post("/ui/novo-conhecimento", data={
+            "nome": nome, "descricao": "Criado pelo teste de carga",
+            "tags": "carga, ui",
+        }, allow_redirects=False)
+        if resposta.status_code == 303:
+            # Location: /ui/conhecimentos/<chave>
+            self._guardar_criado(resposta.headers["Location"].rsplit("/", 1)[-1], nome)
+
+    @task(1)
+    def editar_conhecimento_ui(self):
+        if not self.criados:
+            return
+        chave, nome = random.choice(list(self.criados.items()))
+        self.client.get(f"/ui/conhecimentos/{chave}/editar",
+                        name="/ui/conhecimentos/[chave]/editar")
+        self.client.post(f"/ui/conhecimentos/{chave}/editar", data={
+            "nome": nome, "descricao": f"Editado em {uuid.uuid4().hex[:8]}",
+            "tags": "carga, editado",
+        }, allow_redirects=False, name="/ui/conhecimentos/[chave]/editar")
+
+    # ---------- Convidar pessoas (cria contas: peso baixo) ----------
+
+    @task(1)
+    def convidar_api(self):
+        if self.pode_convidar:
+            self.client.post("/convites", json={"usuario": f"carga-{uuid.uuid4().hex[:12]}"})
+
+    @task(1)
+    def convidar_ui(self):
+        if self.pode_convidar:
+            self.client.get("/ui/convidar")
+            self.client.post("/ui/convidar", data={"novo_usuario": f"carga-{uuid.uuid4().hex[:12]}"})

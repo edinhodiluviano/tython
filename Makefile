@@ -21,8 +21,8 @@ test:  ## Roda os testes
 
 # Teste de carga: abre o dashboard do Locust em http://localhost:8089, apontado
 # para um servidor que JÁ está rodando com os dados demo (make demo + make run).
-# usuarios/tempo vêm preenchidos no formulário do dashboard. Grava interesses
-# nos dados do servidor: não use com dados de verdade.
+# usuarios/tempo vêm preenchidos no formulário do dashboard. Grava interesses,
+# conhecimentos e contas (convites) nos dados do servidor: não use com dados de verdade.
 usuarios ?= 50
 tempo ?= 1m
 host ?= http://localhost:8000
