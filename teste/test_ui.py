@@ -1,3 +1,4 @@
+from tython import contas
 from tython.repositorio import salvar_registro
 
 DATA = "2026-01-01T00:00:00Z"
@@ -121,3 +122,30 @@ def test_pagina_inicial_escapa_html(cliente, pasta_dados):
     # verificação
     assert "<script>alert(1)</script>" not in html
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+
+
+def test_navbar_sem_login(cliente):
+    """DADO alguém sem login
+    QUANDO abre a página inicial
+    ENTÃO a navbar tem o link para o início e não mostra usuário logado"""
+    # execução
+    html = cliente.get("/").text
+
+    # verificação
+    assert "<nav>" in html
+    assert '<a href="/">Tython</a>' in html
+    assert '<a href="/ui/login">Entrar</a>' in html
+    assert "Logado como" not in html
+
+
+def test_navbar_com_login(logar, conhecimento_openscad):
+    """DADO que "ana" está logada
+    QUANDO abre qualquer página da interface
+    ENTÃO a navbar mostra o nome dela"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    # execução e verificação
+    for url in ("/", "/ui/conhecimentos/openscad"):
+        assert "Logado como <strong>ana</strong>" in cliente.get(url).text

@@ -46,6 +46,7 @@ class UsuarioJaExiste(ErroConta):
 class SemPermissao(Exception):
     pass
 
+
 def agora():
     return datetime.now(timezone.utc)
 

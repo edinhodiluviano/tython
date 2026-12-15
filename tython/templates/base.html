@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Tython{% endblock %}</title>
   <style>
-    header { display: flex; justify-content: space-between; align-items: center; }
-    header form, form.inline { display: inline; margin: 0; }
+    nav { display: flex; gap: 1rem; align-items: baseline; padding-bottom: .5rem; border-bottom: 1px solid #ccc; }
+    nav .direita { margin-left: auto; }
+    nav form, form.inline { display: inline; margin: 0; }
     /* Só layout: duas colunas no computador, uma embaixo da outra no celular. */
     .colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
     @media (max-width: 600px) { .colunas { grid-template-columns: 1fr; } }
@@ -15,19 +16,20 @@
 </head>
 <body>
   <header>
-    <a href="/ui/conhecimentos"><strong>Tython</strong></a>
     <nav>
-      {% if usuario %}
-      <a href="/ui/eu">{{ usuario }}</a>
-      <form method="post" action="/ui/logout">
-        <button type="submit">Sair</button>
-      </form>
-      {% else %}
-      <a href="/ui/login">Entrar</a>
-      {% endif %}
+      <a href="/">Tython</a>
+      <span class="direita">
+        {% if usuario %}
+        Logado como <strong>{{ usuario }}</strong>
+        <form method="post" action="/ui/logout">
+          <button type="submit">Sair</button>
+        </form>
+        {% else %}
+        <a href="/ui/login">Entrar</a>
+        {% endif %}
+      </span>
     </nav>
   </header>
-  <hr>
   <main>
     {% block conteudo %}{% endblock %}
   </main>
