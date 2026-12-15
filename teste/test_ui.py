@@ -97,13 +97,12 @@ def test_pagina_recusa(cliente):
 def test_pagina_inicial_lista_conhecimentos(cliente, pasta_dados):
     """DADO dois conhecimentos, um deles com pessoas interessadas
     QUANDO alguém SEM LOGIN abre a página inicial
-    ENTÃO ela lista os dois, com link para a página de cada um e as contagens"""
+    ENTÃO ela lista os dois, com link para a página de cada um e a descrição"""
     # preparação
-    salvar_registro("conhecimentos", "openscad", {"nome": "OpenSCAD", "criadoEm": DATA})
+    salvar_registro("conhecimentos", "openscad", {
+        "nome": "OpenSCAD", "descricao": "Modelagem 3D usando código", "criadoEm": DATA,
+    })
     salvar_registro("conhecimentos", "solda", {"nome": "Solda", "criadoEm": DATA})
-    _interesse("aprender", "ana")
-    _interesse("aprender", "bruno")
-    _interesse("ensinar", "carla")
 
     # execução
     resposta = cliente.get("/")
@@ -114,9 +113,16 @@ def test_pagina_inicial_lista_conhecimentos(cliente, pasta_dados):
     assert resposta.headers["content-type"].startswith("text/html")
     assert '<a href="/ui/conhecimentos/openscad">OpenSCAD</a>' in html
     assert '<a href="/ui/conhecimentos/solda">Solda</a>' in html
-    openscad, solda = html.split("/ui/conhecimentos/solda")
-    assert "2 querem aprender" in openscad and "1 podem ensinar" in openscad
-    assert "0 querem aprender" in solda and "0 podem ensinar" in solda
+    assert "Modelagem 3D usando código" in html
+
+
+def test_endereco_antigo_da_lista_redireciona(cliente):
+    """DADO alguém com o endereço antigo da lista salvo
+    QUANDO abre /ui/conhecimentos
+    ENTÃO é redirecionado para a página inicial"""
+    resposta = cliente.get("/ui/conhecimentos", follow_redirects=False)
+    assert resposta.status_code == 301
+    assert resposta.headers["location"] == "/"
 
 
 def test_pagina_inicial_vazia(cliente):
@@ -128,7 +134,7 @@ def test_pagina_inicial_vazia(cliente):
 
     # verificação
     assert resposta.status_code == 200
-    assert "Ninguém cadastrou conhecimentos ainda." in resposta.text
+    assert "Nenhum conhecimento cadastrado ainda." in resposta.text
 
 
 def test_pagina_inicial_escapa_html(cliente, pasta_dados):
@@ -207,7 +213,7 @@ def test_login_pelo_formulario(cliente):
 
     # verificação
     assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/ui/conhecimentos"
+    assert resposta.headers["location"] == "/"
     html = cliente.get("/").text
     assert "Logado como <strong>ana</strong>" in html
     assert "Sair" in html and '<a href="/ui/login">Entrar</a>' not in html
@@ -245,7 +251,7 @@ def test_pagina_login_ja_logado(logar):
 
     # verificação
     assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/ui/conhecimentos"
+    assert resposta.headers["location"] == "/"
 
 
 def test_logout_pela_navbar(logar):
@@ -261,7 +267,7 @@ def test_logout_pela_navbar(logar):
 
     # verificação
     assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/ui/conhecimentos"
+    assert resposta.headers["location"] == "/"
     assert '<a href="/ui/login">Entrar</a>' in cliente.get("/").text
     assert cliente.get("/eu").status_code == 401
 

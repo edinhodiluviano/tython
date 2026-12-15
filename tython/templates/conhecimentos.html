@@ -20,4 +20,8 @@
 {% else %}
 <p>Nenhum conhecimento cadastrado ainda.</p>
 {% endif %}
+
+{% if commit %}
+<footer style="margin-top: 6rem"><small>Versão: {{ commit }}</small></footer>
+{% endif %}
 {% endblock %}
