@@ -122,6 +122,7 @@ E reinicie o servidor. O `make setup` instala dependências novas, se houver.
 | `make run` | Inicia o servidor na porta 8000. |
 | `make dev` | Igual ao `make run`, mas reinicia a cada alteração de código. |
 | `make test` | Roda os testes automatizados. |
+| `make carga` | Abre o dashboard do Locust (http://localhost:8089) para teste de carga contra um servidor já rodando com os dados demo (grava interesses nos dados dele). Ajuste com `usuarios=100 tempo=2m host=http://192.168.0.10:8000`. |
 | `make demo` | Carrega os dados demo (`dados-demo.tar.gz`) em `dados/`. Recusa se `dados/` não estiver vazia. |
 | `make conta` | Cria uma conta, pedindo usuário e senha no terminal. |
 | `make limpar` | Apaga **tudo** em `dados/`, contas incluídas. Pede que se digite `APAGAR` para confirmar. |
