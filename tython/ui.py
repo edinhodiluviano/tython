@@ -178,13 +178,14 @@ def _achatar(raizes, abertos):
 
 
 @router.get("/ui/convites", response_class=HTMLResponse)
-def pagina_arvore(request: Request, usuario: str = Depends(exigir_login)):
-    """Árvore de convites (quem convidou quem). Só para quem está logado."""
+def pagina_arvore(request: Request):
+    """Árvore de convites (quem convidou quem). Pública."""
+    usuario = usuario_ou_none(request)
     raizes = contas.arvore_de_convites()
-    # Abre as raízes e o caminho até a pessoa logada; o resto começa fechado,
+    # Abre as raízes e o caminho até a pessoa logada (se houver); o resto começa fechado,
     # para a página continuar leve com centenas de pessoas.
     abertos = {r["usuario"] for r in raizes}
-    conta = contas.ler_conta(usuario)
+    conta = contas.ler_conta(usuario) if usuario else None
     vistos = set()
     while conta and conta["mestre"] and conta["mestre"] not in vistos:
         vistos.add(conta["mestre"])

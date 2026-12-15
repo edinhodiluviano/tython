@@ -288,13 +288,18 @@ def test_botao_tema_em_todas_as_paginas(cliente, conhecimento_openscad):
 
 # ---------- Árvore de convites ----------
 
-def test_arvore_exige_login(cliente):
-    """DADO alguém sem login
-    QUANDO abre /ui/convites
-    ENTÃO é mandado para a página de login"""
+def test_arvore_publica(cliente):
+    """DADO que ana convidou bruno
+    QUANDO alguém sem login abre /ui/convites
+    ENTÃO vê a árvore, com o link no menu e sem nenhum nome destacado"""
+    contas.criar_conta("ana", "senha-da-ana-1")
+    contas.convidar("ana", "bruno")
     resposta = cliente.get("/ui/convites", follow_redirects=False)
-    assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/ui/login"
+    assert resposta.status_code == 200
+    assert '<a href="/ui/convites">Convites</a>' in resposta.text
+    assert '<a href="/ui/usuarios/ana"' in resposta.text
+    assert '<a href="/ui/usuarios/bruno"' in resposta.text
+    assert 'class="nome eu"' not in resposta.text
 
 
 def test_arvore_mostra_quem_convidou_quem(logar):
