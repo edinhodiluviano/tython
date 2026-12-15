@@ -252,3 +252,61 @@ def test_botao_tema_em_todas_as_paginas(cliente, conhecimento_openscad):
         html = cliente.get(url).text
         assert 'id="alternar-tema"' in html
         assert html.index('id="alternar-tema"') < html.index('href="/ui/login"')
+
+
+# ---------- Árvore de convites ----------
+
+def test_arvore_exige_login(cliente):
+    """DADO alguém sem login
+    QUANDO abre /ui/convites
+    ENTÃO é mandado para a página de login"""
+    resposta = cliente.get("/ui/convites", follow_redirects=False)
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/login"
+
+
+def test_arvore_mostra_quem_convidou_quem(logar):
+    """DADO que ana convidou bruno, bruno convidou carla, e davi foi criado pelo terminal
+    QUANDO ana abre /ui/convites
+    ENTÃO carla aparece dentro do galho de bruno, que está dentro do de ana, e davi é outra raiz"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    contas.criar_conta("davi", "senha-do-davi-1")
+    contas.criar_conta("bruno", "senha-do-bruno", mestre="ana")
+    contas.criar_conta("carla", "senha-da-carla", mestre="bruno")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = cliente.get("/ui/convites")
+
+    # verificação
+    html = resposta.text
+    assert resposta.status_code == 200
+    assert "4 pessoas" in html
+    raizes = contas.arvore_de_convites()
+    assert [r["usuario"] for r in raizes] == ["ana", "davi"]
+    assert raizes[0]["total"] == 2
+    assert raizes[0]["filhos"][0]["filhos"][0]["usuario"] == "carla"
+    galho_ana = html.split('data-usuario="ana"')[1].split('data-usuario="davi"')[0]
+    assert 'data-usuario="bruno"' in galho_ana and 'data-usuario="carla"' in galho_ana
+
+
+def test_arvore_aguenta_ciclo_e_arvore_funda(logar, pasta_privado):
+    """DADO uma corrente de 300 convites e duas contas editadas à mão formando um ciclo
+    QUANDO a página é aberta
+    ENTÃO ela carrega sem erro e mostra todo mundo"""
+    # preparação
+    contas.criar_conta("u0", "senha-do-u0-1")
+    for i in range(1, 300):
+        contas.criar_conta(f"u{i}", "senha-qualquer", mestre=f"u{i - 1}")
+    contas.criar_conta("x", "senha-do-x-1", mestre="y")
+    contas.criar_conta("y", "senha-do-y-1", mestre="x")
+    cliente = logar("u299", "senha-qualquer")
+
+    # execução
+    resposta = cliente.get("/ui/convites")
+
+    # verificação
+    assert resposta.status_code == 200
+    assert "302 pessoas" in resposta.text
+    assert resposta.text.count("<summary><span") == 299 + 1

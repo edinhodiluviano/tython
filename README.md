@@ -64,13 +64,13 @@ make test
 
 Deve terminar com `passed` e nenhum `failed`. Os testes usam uma pasta temporária e não mexem nos dados do projeto.
 
-**4. (Opcional) Carregue os dados demo** (contas `ana`, `bruno` e `carla`, mais alguns conhecimentos). Só funciona com `dados/` vazia:
+**4. (Opcional) Carregue os dados demo** (~150 contas numa árvore de convites, mais alguns conhecimentos). Só funciona com `dados/` vazia:
 
 ```bash
 make demo
 ```
 
-Senhas das contas demo: `ana` → `demo-ana-123`, `bruno` → `demo-bruno-123`, `carla` → `demo-carla-123`.
+Senhas das contas demo: `ana` → `demo-ana-123`, `bruno` → `demo-bruno-123`, `carla` → `demo-carla-123`; todas as outras (ex.: `prof-silvio`, `joao`) → `demo-123456`.
 
 **5. Inicie o servidor:**
 

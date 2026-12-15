@@ -143,6 +143,44 @@ def pagina_conhecimento(request: Request, chave: str):
     })
 
 
+def _achatar(raizes, abertos):
+    """Transforma a árvore numa lista plana de passos para o template:
+    ("abre", nó, aberto?), ("folha", nó) e ("fecha",). Assim o template
+    não precisa de recursão, por mais funda que a árvore seja."""
+    passos, pilha = [], [("no", r) for r in reversed(raizes)]
+    while pilha:
+        tipo, no = pilha.pop()
+        if tipo == "fecha":
+            passos.append(("fecha",))
+        elif no["filhos"]:
+            passos.append(("abre", no, no["usuario"] in abertos))
+            pilha.append(("fecha", None))
+            pilha.extend(("no", f) for f in reversed(no["filhos"]))
+        else:
+            passos.append(("folha", no))
+    return passos
+
+
+@router.get("/ui/convites", response_class=HTMLResponse)
+def pagina_arvore(request: Request, usuario: str = Depends(exigir_login)):
+    """Árvore de convites (quem convidou quem). Só para quem está logado."""
+    raizes = contas.arvore_de_convites()
+    # Abre as raízes e o caminho até a pessoa logada; o resto começa fechado,
+    # para a página continuar leve com centenas de pessoas.
+    abertos = {r["usuario"] for r in raizes}
+    conta = contas.ler_conta(usuario)
+    vistos = set()
+    while conta and conta["mestre"] and conta["mestre"] not in vistos:
+        vistos.add(conta["mestre"])
+        abertos.add(conta["mestre"])
+        conta = contas.ler_conta(conta["mestre"])
+
+    return pagina(request, "convites.html", {
+        "passos": _achatar(raizes, abertos),
+        "total": sum(1 + r["total"] for r in raizes),
+    })
+
+
 # ---------- Login e logout ----------
 
 @router.get("/ui/login", response_class=HTMLResponse)

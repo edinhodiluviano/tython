@@ -22,7 +22,7 @@ test:  ## Roda os testes
 conta:  ## Cria uma conta (pede usuário e senha no terminal)
 	@$(VENV)/python -m tython.contas
 
-# Os dados demo (contas ana, bruno e carla, mais alguns conhecimentos) ficam em
+# Os dados demo (~150 contas numa árvore de convites, mais alguns conhecimentos) ficam em
 # dados-demo.tar.gz, com as pastas publico/ e privado/ na raiz do arquivo.
 demo:  ## Carrega os dados demo em dados/ (só se dados/ estiver vazia)
 	@if find dados -mindepth 1 ! -name .gitkeep | grep -q .; then \
