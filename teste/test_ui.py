@@ -289,6 +289,8 @@ def test_arvore_mostra_quem_convidou_quem(logar):
     assert raizes[0]["filhos"][0]["filhos"][0]["usuario"] == "carla"
     galho_ana = html.split('data-usuario="ana"')[1].split('data-usuario="davi"')[0]
     assert 'data-usuario="bruno"' in galho_ana and 'data-usuario="carla"' in galho_ana
+    assert '<a href="/ui/usuarios/carla"' in galho_ana        # folha
+    assert '<a href="/ui/usuarios/ana"' in html               # galho
 
 
 def test_arvore_aguenta_ciclo_e_arvore_funda(logar, pasta_privado):
@@ -309,4 +311,64 @@ def test_arvore_aguenta_ciclo_e_arvore_funda(logar, pasta_privado):
     # verificação
     assert resposta.status_code == 200
     assert "302 pessoas" in resposta.text
-    assert resposta.text.count("<summary><span") == 299 + 1
+    assert resposta.text.count("<summary><a") == 299 + 1
+
+
+# ---------- Página de usuário ----------
+
+def test_pagina_pessoa_exige_login(cliente):
+    """DADO alguém sem login
+    QUANDO abre /ui/usuarios/ana
+    ENTÃO é mandado para a página de login"""
+    contas.criar_conta("ana", "senha-da-ana-1")
+    resposta = cliente.get("/ui/usuarios/ana", follow_redirects=False)
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/login"
+
+
+def test_pagina_pessoa(logar, pasta_dados):
+    """DADO que ana convidou bruno, bruno convidou carla e davi,
+    e bruno sabe OpenSCAD e quer aprender Solda
+    QUANDO ana abre /ui/usuarios/bruno
+    ENTÃO vê o nome, o mestre, os padawans, os conhecimentos e os interesses dele"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    contas.criar_conta("bruno", "senha-do-bruno", mestre="ana")
+    contas.criar_conta("carla", "senha-da-carla", mestre="bruno")
+    contas.criar_conta("davi", "senha-do-davi-1", mestre="bruno")
+    salvar_registro("conhecimentos", "openscad", {"nome": "OpenSCAD", "criadoEm": DATA})
+    salvar_registro("conhecimentos", "solda", {"nome": "Solda", "criadoEm": DATA})
+    _interesse("ensinar", "bruno", "openscad")
+    _interesse("aprender", "bruno", "solda")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = cliente.get("/ui/usuarios/bruno")
+
+    # verificação
+    html = resposta.text
+    assert resposta.status_code == 200
+    assert "<h1>bruno</h1>" in html
+    mestre = html.split('id="mestre"')[1].split('id="padawans"')[0]
+    assert '<a href="/ui/usuarios/ana">ana</a>' in mestre
+    padawans = html.split('id="padawans"')[1].split('id="aprender"')[0]
+    assert '<a href="/ui/usuarios/carla">carla</a>' in padawans
+    assert '<a href="/ui/usuarios/davi">davi</a>' in padawans
+    aprender, ensinar = html.split('id="aprender"')[1].split('id="ensinar"')
+    assert '<a href="/ui/conhecimentos/openscad">OpenSCAD</a>' in ensinar
+    assert '<a href="/ui/conhecimentos/solda">Solda</a>' in aprender
+
+
+def test_pagina_pessoa_vazia_e_inexistente(logar):
+    """DADO que ana foi criada pelo terminal e não marcou nada
+    QUANDO abre a própria página e a de alguém que não existe
+    ENTÃO a dela avisa que está tudo vazio e a outra dá 404"""
+    contas.criar_conta("ana", "senha-da-ana-1")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    html = cliente.get("/ui/usuarios/ana").text
+    assert "Nenhum: conta fundadora." in html
+    assert "Ninguém por enquanto." in html
+    assert html.count("Nada por enquanto.") == 2
+    assert cliente.get("/ui/usuarios/zeca").status_code == 404
+    assert cliente.get("/ui/usuarios/Inv_alido").status_code == 404

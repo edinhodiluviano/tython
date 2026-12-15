@@ -46,7 +46,7 @@ def usuario_que_convida(usuario: str = Depends(usuario_que_edita)):
 
 
 def montar_perfil(nome):
-    """Dados PÚBLICOS de uma pessoa: nome, quem a convidou e seus interesses.
+    """Dados PÚBLICOS de uma pessoa: nome, mestre, padawans e seus interesses.
     Nada mais da conta (hash de senha, permissões, datas) sai daqui."""
     conta = contas.ler_conta(nome)
     if conta is None:
@@ -64,6 +64,7 @@ def montar_perfil(nome):
     return {
         "nome": nome,
         "mestre": conta["mestre"],
+        "padawans": contas.padawans(nome),
         "aprender": interesses("aprender"),
         "ensinar": interesses("ensinar"),
     }
@@ -328,8 +329,8 @@ def salvar_edicao(request: Request, chave: str, nome: str = Form(""),
 # ---------- Páginas de usuário ----------
 
 @router.get("/ui/usuarios/{nome}", response_class=HTMLResponse)
-def pagina_usuario(request: Request, nome: str):
-    """PÚBLICA."""
+def pagina_usuario(request: Request, nome: str, usuario: str = Depends(exigir_login)):
+    """Só para quem está logado, como a árvore de convites."""
     return pagina(request, "usuario.html", {"perfil": montar_perfil(nome)})
 
 

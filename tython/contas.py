@@ -174,6 +174,15 @@ def ler_conta(usuario):
     conta.setdefault("precisaTrocarSenha", False)
     return conta
 
+def padawans(usuario):
+    """Quem foi convidado por `usuario` (contas cujo mestre é ele), em ordem."""
+    return sorted(
+        conta["usuario"]
+        for conta in (ler_conta(c.stem) for c in PASTA_CONTAS.glob("*.json"))
+        if conta is not None and conta["mestre"] == usuario
+    )
+
+
 def arvore_de_convites():
     """Monta a árvore de quem convidou quem, a partir de todas as contas.
 

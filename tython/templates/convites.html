@@ -32,9 +32,9 @@
 <ul id="arvore">
 {%- for passo in passos %}
   {%- if passo[0] == "abre" %}
-  <li><details{{ " open" if passo[2] }}><summary><span class="nome{{ ' eu' if passo[1].usuario == usuario }}" data-usuario="{{ passo[1].usuario }}">{{ passo[1].usuario }}</span> <span class="qtd">({{ passo[1].total }})</span></summary><ul>
+  <li><details{{ " open" if passo[2] }}><summary><a href="/ui/usuarios/{{ passo[1].usuario }}" class="nome{{ ' eu' if passo[1].usuario == usuario }}" data-usuario="{{ passo[1].usuario }}">{{ passo[1].usuario }}</a> <span class="qtd">({{ passo[1].total }})</span></summary><ul>
   {%- elif passo[0] == "folha" %}
-  <li class="folha"><span class="nome{{ ' eu' if passo[1].usuario == usuario }}" data-usuario="{{ passo[1].usuario }}">{{ passo[1].usuario }}</span></li>
+  <li class="folha"><a href="/ui/usuarios/{{ passo[1].usuario }}" class="nome{{ ' eu' if passo[1].usuario == usuario }}" data-usuario="{{ passo[1].usuario }}">{{ passo[1].usuario }}</a></li>
   {%- else %}
   </ul></details></li>
   {%- endif %}
