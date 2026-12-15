@@ -141,11 +141,6 @@ class NovoConhecimento(BaseModel):
     tags: List[str] = []
 
 
-@app.get("/")
-def inicio():
-    return {"mensagem": "Olá, Tython!"}
-
-
 @app.get("/conhecimentos")
 def listar_conhecimentos():
     return listar_registros("conhecimentos")

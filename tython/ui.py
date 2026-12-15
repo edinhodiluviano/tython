@@ -14,7 +14,7 @@ from tython.util import agora, gerar_chave
 
 templates = Jinja2Templates(directory=Path(__file__).resolve().parent / "templates")
 
-router = APIRouter(prefix="/ui")
+router = APIRouter()
 
 
 # ---------- Ajudantes ----------
@@ -112,14 +112,28 @@ def contexto_formulario(titulo, acao, voltar, nome="", descricao="", tags="", er
 
 # ---------- Páginas públicas ----------
 
-@router.get("/conhecimentos", response_class=HTMLResponse)
+@router.get("/", response_class=HTMLResponse)
+def pagina_inicial(request: Request):
+    """Página PÚBLICA: todos os conhecimentos, com quantos querem aprender / podem ensinar."""
+    conhecimentos = [
+        {
+            "chave": chave,
+            "nome": registro["nome"],
+            "aprender": len(usuarios_com_registro("aprender", chave)),
+            "ensinar": len(usuarios_com_registro("ensinar", chave)),
+        }
+        for chave, registro in listar_registros("conhecimentos").items()
+    ]
+    return pagina(request, "inicio.html", {"conhecimentos": conhecimentos})
+
+@router.get("/ui/conhecimentos", response_class=HTMLResponse)
 def pagina_lista(request: Request):
     return pagina(request, "conhecimentos.html", {
         "conhecimentos": listar_registros("conhecimentos"),
     })
 
 
-@router.get("/conhecimentos/{chave}", response_class=HTMLResponse)
+@router.get("/ui/conhecimentos/{chave}", response_class=HTMLResponse)
 def pagina_conhecimento(request: Request, chave: str):
     return pagina(request, "conhecimento.html", {
         "chave": chave,
@@ -131,7 +145,7 @@ def pagina_conhecimento(request: Request, chave: str):
 
 # ---------- Login e logout ----------
 
-@router.get("/login", response_class=HTMLResponse)
+@router.get("/ui/login", response_class=HTMLResponse)
 def pagina_login(request: Request):
     quem = usuario_ou_none(request)
     if quem:
@@ -139,7 +153,7 @@ def pagina_login(request: Request):
     return pagina(request, "login.html")
 
 
-@router.post("/login")
+@router.post("/ui/login")
 def fazer_login(request: Request, usuario: str = Form(...), senha: str = Form(...)):
     try:
         quem = contas.autenticar(usuario, senha)
@@ -158,7 +172,7 @@ def fazer_login(request: Request, usuario: str = Form(...), senha: str = Form(..
     return resposta
 
 
-@router.post("/logout")
+@router.post("/ui/logout")
 def fazer_logout(request: Request):
     contas.encerrar_sessao(request.cookies.get(contas.COOKIE_SESSAO))
     resposta = RedirectResponse("/ui/conhecimentos", status_code=303)
@@ -174,12 +188,12 @@ def pagina_trocar_senha(request, usuario, erro=None, status=200):
     }, status=status)
 
 
-@router.get("/trocar-senha", response_class=HTMLResponse)
+@router.get("/ui/trocar-senha", response_class=HTMLResponse)
 def formulario_trocar_senha(request: Request, usuario: str = Depends(exigir_login)):
     return pagina_trocar_senha(request, usuario)
 
 
-@router.post("/trocar-senha")
+@router.post("/ui/trocar-senha")
 def fazer_troca_de_senha(request: Request, usuario: str = Depends(exigir_login),
                          senha_atual: str = Form(...), senha_nova: str = Form(...),
                          senha_nova2: str = Form(...)):
@@ -195,7 +209,7 @@ def fazer_troca_de_senha(request: Request, usuario: str = Depends(exigir_login),
 
 # ---------- Criar conhecimento (exige login) ----------
 
-@router.get("/novo-conhecimento", response_class=HTMLResponse,
+@router.get("/ui/novo-conhecimento", response_class=HTMLResponse,
             dependencies=[Depends(usuario_que_edita)])
 def formulario_novo(request: Request):
     return pagina(request, "formulario_conhecimento.html", contexto_formulario(
@@ -205,7 +219,7 @@ def formulario_novo(request: Request):
     ))
 
 
-@router.post("/novo-conhecimento", dependencies=[Depends(usuario_que_edita)])
+@router.post("/ui/novo-conhecimento", dependencies=[Depends(usuario_que_edita)])
 def criar_conhecimento(request: Request, nome: str = Form(""),
                        descricao: str = Form(""), tags: str = Form("")):
     nome, descricao, lista = ler_formulario(nome, descricao, tags)
@@ -236,7 +250,7 @@ def criar_conhecimento(request: Request, nome: str = Form(""),
 
 # ---------- Editar conhecimento (exige login) ----------
 
-@router.get("/conhecimentos/{chave}/editar", response_class=HTMLResponse,
+@router.get("/ui/conhecimentos/{chave}/editar", response_class=HTMLResponse,
             dependencies=[Depends(usuario_que_edita)])
 def formulario_editar(request: Request, chave: str):
     atual = obter_conhecimento(chave)
@@ -250,7 +264,7 @@ def formulario_editar(request: Request, chave: str):
     ))
 
 
-@router.post("/conhecimentos/{chave}/editar", dependencies=[Depends(usuario_que_edita)])
+@router.post("/ui/conhecimentos/{chave}/editar", dependencies=[Depends(usuario_que_edita)])
 def salvar_edicao(request: Request, chave: str, nome: str = Form(""),
                   descricao: str = Form(""), tags: str = Form("")):
     atual = obter_conhecimento(chave)
@@ -280,13 +294,13 @@ def salvar_edicao(request: Request, chave: str, nome: str = Form(""),
 
 # ---------- Páginas de usuário ----------
 
-@router.get("/usuarios/{nome}", response_class=HTMLResponse)
+@router.get("/ui/usuarios/{nome}", response_class=HTMLResponse)
 def pagina_usuario(request: Request, nome: str):
     """PÚBLICA."""
     return pagina(request, "usuario.html", {"perfil": montar_perfil(nome)})
 
 
-@router.get("/eu", response_class=HTMLResponse)
+@router.get("/ui/eu", response_class=HTMLResponse)
 def pagina_eu(request: Request, usuario: str = Depends(exigir_login)):
     """Só para quem está logado: o próprio perfil mais os botões de ação."""
     conta = contas.ler_conta(usuario)
@@ -298,13 +312,13 @@ def pagina_eu(request: Request, usuario: str = Depends(exigir_login)):
 
 # ---------- Convidar (exige permissão de convidar) ----------
 
-@router.get("/convidar", response_class=HTMLResponse,
+@router.get("/ui/convidar", response_class=HTMLResponse,
             dependencies=[Depends(usuario_que_convida)])
 def formulario_convidar(request: Request):
     return pagina(request, "convidar.html")
 
 
-@router.post("/convidar")
+@router.post("/ui/convidar")
 def fazer_convite(request: Request, mestre: str = Depends(usuario_que_convida),
                   novo_usuario: str = Form("")):
     try:

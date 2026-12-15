@@ -69,3 +69,55 @@ def test_pagina_recusa(cliente):
     ENTÃO o servidor responde 404 ou 400"""
     assert cliente.get("/ui/conhecimentos/nao-existe").status_code == 404
     assert cliente.get("/ui/conhecimentos/chave_invalida").status_code == 400
+
+
+def test_pagina_inicial_lista_conhecimentos(cliente, pasta_dados):
+    """DADO dois conhecimentos, um deles com pessoas interessadas
+    QUANDO alguém SEM LOGIN abre a página inicial
+    ENTÃO ela lista os dois, com link para a página de cada um e as contagens"""
+    # preparação
+    salvar_registro("conhecimentos", "openscad", {"nome": "OpenSCAD", "criadoEm": DATA})
+    salvar_registro("conhecimentos", "solda", {"nome": "Solda", "criadoEm": DATA})
+    _interesse("aprender", "ana")
+    _interesse("aprender", "bruno")
+    _interesse("ensinar", "carla")
+
+    # execução
+    resposta = cliente.get("/")
+
+    # verificação
+    html = resposta.text
+    assert resposta.status_code == 200
+    assert resposta.headers["content-type"].startswith("text/html")
+    assert '<a href="/ui/conhecimentos/openscad">OpenSCAD</a>' in html
+    assert '<a href="/ui/conhecimentos/solda">Solda</a>' in html
+    openscad, solda = html.split("/ui/conhecimentos/solda")
+    assert "2 querem aprender" in openscad and "1 podem ensinar" in openscad
+    assert "0 querem aprender" in solda and "0 podem ensinar" in solda
+
+
+def test_pagina_inicial_vazia(cliente):
+    """DADO uma pasta de dados vazia
+    QUANDO a página inicial é aberta
+    ENTÃO ela avisa que ainda não há conhecimentos"""
+    # execução
+    resposta = cliente.get("/")
+
+    # verificação
+    assert resposta.status_code == 200
+    assert "Ninguém cadastrou conhecimentos ainda." in resposta.text
+
+
+def test_pagina_inicial_escapa_html(cliente, pasta_dados):
+    """DADO um conhecimento cujo nome contém HTML
+    QUANDO a página inicial é aberta
+    ENTÃO o HTML aparece como texto e não é executado"""
+    # preparação
+    salvar_registro("conhecimentos", "xss", {"nome": "<script>alert(1)</script>", "criadoEm": DATA})
+
+    # execução
+    html = cliente.get("/").text
+
+    # verificação
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
