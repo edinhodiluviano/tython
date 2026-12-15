@@ -131,10 +131,16 @@ def contexto_formulario(titulo, acao, voltar, nome="", descricao="", tags="", er
 
 @router.get("/", response_class=HTMLResponse)
 def pagina_inicial(request: Request):
-    """Página PÚBLICA: lista de todos os conhecimentos."""
-    return pagina(request, "conhecimentos.html", {
-        "conhecimentos": listar_registros("conhecimentos"),
-    })
+    """Página PÚBLICA: todos os conhecimentos, com quantos querem aprender / podem ensinar."""
+    conhecimentos = {
+        chave: {
+            **registro,
+            "aprender": len(usuarios_com_registro("aprender", chave)),
+            "ensinar": len(usuarios_com_registro("ensinar", chave)),
+        }
+        for chave, registro in listar_registros("conhecimentos").items()
+    }
+    return pagina(request, "conhecimentos.html", {"conhecimentos": conhecimentos})
 
 
 @router.get("/ui/conhecimentos")

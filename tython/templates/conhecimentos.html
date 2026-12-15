@@ -14,6 +14,7 @@
   {% for chave, c in conhecimentos.items() %}
   <li>
     <a href="/ui/conhecimentos/{{ chave }}">{{ c.nome }}</a>{% if c.descricao %} — {{ c.descricao }}{% endif %}
+    · {{ c.aprender }} querem aprender · {{ c.ensinar }} podem ensinar
   </li>
   {% endfor %}
 </ul>

@@ -97,12 +97,15 @@ def test_pagina_recusa(cliente):
 def test_pagina_inicial_lista_conhecimentos(cliente, pasta_dados):
     """DADO dois conhecimentos, um deles com pessoas interessadas
     QUANDO alguém SEM LOGIN abre a página inicial
-    ENTÃO ela lista os dois, com link para a página de cada um e a descrição"""
+    ENTÃO ela lista os dois, com link para a página de cada um, a descrição e as contagens"""
     # preparação
     salvar_registro("conhecimentos", "openscad", {
         "nome": "OpenSCAD", "descricao": "Modelagem 3D usando código", "criadoEm": DATA,
     })
     salvar_registro("conhecimentos", "solda", {"nome": "Solda", "criadoEm": DATA})
+    _interesse("aprender", "ana")
+    _interesse("aprender", "bruno")
+    _interesse("ensinar", "carla")
 
     # execução
     resposta = cliente.get("/")
@@ -114,6 +117,9 @@ def test_pagina_inicial_lista_conhecimentos(cliente, pasta_dados):
     assert '<a href="/ui/conhecimentos/openscad">OpenSCAD</a>' in html
     assert '<a href="/ui/conhecimentos/solda">Solda</a>' in html
     assert "Modelagem 3D usando código" in html
+    openscad, solda = html.split("/ui/conhecimentos/solda")
+    assert "2 querem aprender" in openscad and "1 podem ensinar" in openscad
+    assert "0 querem aprender" in solda and "0 podem ensinar" in solda
 
 
 def test_endereco_antigo_da_lista_redireciona(cliente):
