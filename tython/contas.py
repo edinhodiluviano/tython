@@ -227,6 +227,23 @@ def criar_sessao(usuario):
     return token
 
 
+def gravar_cookie_sessao(response, usuario):
+    """Cria a sessão de `usuario` e grava o cookie dela na resposta HTTP."""
+    response.set_cookie(
+        key=COOKIE_SESSAO,
+        value=criar_sessao(usuario),
+        max_age=int(SESSAO_DURACAO.total_seconds()),
+        httponly=True,    # o JavaScript da página não consegue ler este cookie
+        samesite="lax",   # não é enviado em pedidos disparados por outros sites
+    )
+
+
+def apagar_cookie_sessao(request, response):
+    """Encerra a sessão do cookie do pedido e apaga o cookie na resposta."""
+    encerrar_sessao(request.cookies.get(COOKIE_SESSAO))
+    response.delete_cookie(COOKIE_SESSAO)
+
+
 def usuario_da_sessao(token):
     """Devolve o usuário dono da sessão, ou None se não existir/expirou."""
     if not isinstance(token, str) or not token:

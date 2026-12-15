@@ -149,3 +149,96 @@ def test_navbar_com_login(logar, conhecimento_openscad):
     # execução e verificação
     for url in ("/", "/ui/conhecimentos/openscad"):
         assert "Logado como <strong>ana</strong>" in cliente.get(url).text
+
+
+# ---------- Login / logout ----------
+
+def test_navbar_mostra_login_sem_sessao(cliente):
+    """DADO alguém sem login
+    QUANDO abre a página inicial
+    ENTÃO a navbar oferece o link de Entrar e não o botão de Sair"""
+    html = cliente.get("/").text
+    assert '<a href="/ui/login">Entrar</a>' in html
+    assert "Sair" not in html
+
+
+def test_pagina_login(cliente):
+    """DADO alguém sem login
+    QUANDO abre /ui/login
+    ENTÃO vê o formulário com usuário e senha"""
+    resposta = cliente.get("/ui/login")
+    assert resposta.status_code == 200
+    assert 'name="usuario"' in resposta.text
+    assert 'name="senha"' in resposta.text and 'type="password"' in resposta.text
+
+
+def test_login_pelo_formulario(cliente):
+    """DADO que a conta "ana" existe
+    QUANDO ela envia o formulário com a senha certa
+    ENTÃO vai para a lista de conhecimentos, logada, e a navbar troca Entrar por Sair"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = cliente.post("/ui/login", data={"usuario": "ana", "senha": "senha-da-ana-1"},
+                            follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/conhecimentos"
+    html = cliente.get("/").text
+    assert "Logado como <strong>ana</strong>" in html
+    assert "Sair" in html and '<a href="/ui/login">Entrar</a>' not in html
+    assert cliente.get("/eu").json()["usuario"] == "ana"
+
+
+def test_login_pelo_formulario_senha_errada(cliente):
+    """DADO que a conta "ana" existe
+    QUANDO o formulário é enviado com a senha errada ou um usuário que não existe
+    ENTÃO a página de login volta com a mesma mensagem de erro e ninguém fica logado"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+
+    for dados in ({"usuario": "ana", "senha": "errada"}, {"usuario": "zeca", "senha": "x"}):
+        # execução
+        resposta = cliente.post("/ui/login", data=dados)
+
+        # verificação
+        assert resposta.status_code == 401
+        assert "Usuário ou senha incorretos." in resposta.text
+        assert f'value="{dados["usuario"]}"' in resposta.text
+        assert cliente.get("/eu").status_code == 401
+
+
+def test_pagina_login_ja_logado(logar):
+    """DADO que "ana" está logada
+    QUANDO abre /ui/login
+    ENTÃO é mandada para a lista de conhecimentos"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = cliente.get("/ui/login", follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/conhecimentos"
+
+
+def test_logout_pela_navbar(logar):
+    """DADO que "ana" está logada
+    QUANDO usa o botão Sair
+    ENTÃO a sessão acaba e a navbar volta a mostrar Entrar"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = cliente.post("/ui/logout", follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/conhecimentos"
+    assert '<a href="/ui/login">Entrar</a>' in cliente.get("/").text
+    assert cliente.get("/eu").status_code == 401

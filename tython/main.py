@@ -69,14 +69,7 @@ def login(dados: Login, response: Response):
     except ErroLogin as e:
         raise HTTPException(status_code=401, detail=str(e))
 
-    token = contas.criar_sessao(usuario)
-    response.set_cookie(
-        key=COOKIE_SESSAO,
-        value=token,
-        max_age=int(contas.SESSAO_DURACAO.total_seconds()),
-        httponly=True,    # o JavaScript da página não consegue ler este cookie
-        samesite="lax",   # não é enviado em pedidos disparados por outros sites
-    )
+    contas.gravar_cookie_sessao(response, usuario)
     return {
         "usuario": usuario,
         "precisaTrocarSenha": contas.ler_conta(usuario)["precisaTrocarSenha"],
@@ -85,8 +78,7 @@ def login(dados: Login, response: Response):
 
 @app.post("/logout")
 def logout(request: Request, response: Response):
-    contas.encerrar_sessao(request.cookies.get(COOKIE_SESSAO))
-    response.delete_cookie(COOKIE_SESSAO)
+    contas.apagar_cookie_sessao(request, response)
     return {"mensagem": "Sessão encerrada"}
 
 

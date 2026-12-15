@@ -157,26 +157,21 @@ def pagina_login(request: Request):
 def fazer_login(request: Request, usuario: str = Form(...), senha: str = Form(...)):
     try:
         quem = contas.autenticar(usuario, senha)
-    except ErroLogin as e:
+    except ErroLogin:
+        # Mensagem única: não revela se o usuário existe.
         return pagina(request, "login.html",
-                      {"erro": str(e), "usuario_digitado": usuario}, status=401)
+                      {"erro": "Usuário ou senha incorretos.", "usuario_digitado": usuario},
+                      status=401)
 
     resposta = RedirectResponse(destino_apos_login(quem), status_code=303)
-    resposta.set_cookie(
-        key=contas.COOKIE_SESSAO,
-        value=contas.criar_sessao(quem),
-        max_age=int(contas.SESSAO_DURACAO.total_seconds()),
-        httponly=True,
-        samesite="lax",
-    )
+    contas.gravar_cookie_sessao(resposta, quem)
     return resposta
 
 
 @router.post("/ui/logout")
 def fazer_logout(request: Request):
-    contas.encerrar_sessao(request.cookies.get(contas.COOKIE_SESSAO))
     resposta = RedirectResponse("/ui/conhecimentos", status_code=303)
-    resposta.delete_cookie(contas.COOKIE_SESSAO)
+    contas.apagar_cookie_sessao(request, resposta)
     return resposta
 
 # ---------- Trocar a senha (exige login) ----------
