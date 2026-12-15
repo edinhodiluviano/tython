@@ -242,3 +242,13 @@ def test_logout_pela_navbar(logar):
     assert resposta.headers["location"] == "/ui/conhecimentos"
     assert '<a href="/ui/login">Entrar</a>' in cliente.get("/").text
     assert cliente.get("/eu").status_code == 401
+
+
+def test_botao_tema_em_todas_as_paginas(cliente, conhecimento_openscad):
+    """DADO alguém sem login
+    QUANDO abre qualquer página da interface
+    ENTÃO a navbar tem o botão de alternar o modo claro/escuro, antes do Login"""
+    for url in ("/", "/ui/login", "/ui/conhecimentos/openscad"):
+        html = cliente.get(url).text
+        assert 'id="alternar-tema"' in html
+        assert html.index('id="alternar-tema"') < html.index('href="/ui/login"')
