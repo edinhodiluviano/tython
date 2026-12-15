@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ titulo }} · Tython{% endblock %}
+
+{% block conteudo %}
+<h1>{{ titulo }}</h1>
+
+{% if erro %}
+<p role="alert"><strong>{{ erro }}</strong></p>
+{% endif %}
+
+<form method="post" action="{{ acao }}">
+  <p>
+    <label>Nome<br>
+      <input name="nome" value="{{ nome }}" maxlength="120" size="40" required>
+    </label>
+  </p>
+  <p>
+    <label>Descrição<br>
+      <textarea name="descricao" rows="5" cols="50" maxlength="5000">{{ descricao }}</textarea>
+    </label>
+  </p>
+  <p>
+    <label>Tags (separadas por vírgula)<br>
+      <input name="tags" value="{{ tags }}" size="40">
+    </label>
+  </p>
+  <p>
+    <button type="submit">Salvar</button>
+    <a href="{{ voltar }}">Cancelar</a>
+  </p>
+</form>
+{% endblock %}

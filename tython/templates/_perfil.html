@@ -1,0 +1,31 @@
+{% if perfil.mestre %}
+<p>Convidado por: {{ perfil.mestre }}</p>
+{% endif %}
+
+<div class="colunas">
+  <section id="aprender">
+    <h2>Quer aprender</h2>
+    {% if perfil.aprender %}
+    <ul>
+      {% for c in perfil.aprender %}
+      <li><a href="/ui/conhecimentos/{{ c.chave }}">{{ c.nome }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>Nada por enquanto.</p>
+    {% endif %}
+  </section>
+
+  <section id="ensinar">
+    <h2>Pode ensinar</h2>
+    {% if perfil.ensinar %}
+    <ul>
+      {% for c in perfil.ensinar %}
+      <li><a href="/ui/conhecimentos/{{ c.chave }}">{{ c.nome }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>Nada por enquanto.</p>
+    {% endif %}
+  </section>
+</div>

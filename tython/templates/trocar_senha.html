@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block titulo %}Trocar senha · Tython{% endblock %}
+
+{% block conteudo %}
+<h1>Trocar senha</h1>
+
+{% if provisoria %}
+<p>Você está usando uma senha provisória. Escolha uma nova para continuar.</p>
+{% endif %}
+
+{% if erro %}
+<p role="alert"><strong>{{ erro }}</strong></p>
+{% endif %}
+
+<form method="post" action="/ui/trocar-senha">
+  <p>
+    <label>Senha atual<br>
+      <input name="senha_atual" type="password" required autocomplete="current-password">
+    </label>
+  </p>
+  <p>
+    <label>Senha nova (de 8 a 128 caracteres)<br>
+      <input name="senha_nova" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+    </label>
+  </p>
+  <p>
+    <label>Repita a senha nova<br>
+      <input name="senha_nova2" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+    </label>
+  </p>
+  <p><button type="submit">Trocar senha</button></p>
+</form>
+{% endblock %}

@@ -2,16 +2,12 @@
 
 {% block titulo %}{{ conhecimento.nome }} · Tython{% endblock %}
 
-{% block estilo %}
-<style>
-  /* Só layout: duas colunas no computador, uma embaixo da outra no celular. */
-  .colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-  @media (max-width: 600px) { .colunas { grid-template-columns: 1fr; } }
-</style>
-{% endblock %}
-
 {% block conteudo %}
 <h1>{{ conhecimento.nome }}</h1>
+
+{% if usuario %}
+<p><a href="/ui/conhecimentos/{{ chave }}/editar">Editar este conhecimento</a></p>
+{% endif %}
 
 {% if conhecimento.descricao %}
 <p>{{ conhecimento.descricao }}</p>

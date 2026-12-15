@@ -1,31 +1,322 @@
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+from tython import contas
+from tython.contas import ErroConta, ErroLogin, UsuarioJaExiste
 from tython.repositorio import (
     ErroValidacao, RegistroNaoEncontrado,
-    ler_registro, usuarios_com_registro,
+    ler_registro, listar_registros, salvar_registro, usuarios_com_registro,
 )
+from tython.util import agora, gerar_chave
 
 templates = Jinja2Templates(directory=Path(__file__).resolve().parent / "templates")
 
 router = APIRouter(prefix="/ui")
 
 
-@router.get("/conhecimentos/{chave}", response_class=HTMLResponse)
-def pagina_conhecimento(request: Request, chave: str):
-    """Página PÚBLICA: nome, descrição, tags e quem quer aprender / pode ensinar."""
+# ---------- Ajudantes ----------
+
+def usuario_ou_none(request: Request):
+    """Quem está logado, ou None. Não barra ninguém: serve às páginas públicas."""
+    return contas.usuario_da_sessao(request.cookies.get(contas.COOKIE_SESSAO))
+
+
+def exigir_login(request: Request):
+    """Manda para o login quem não está logado."""
+    usuario = usuario_ou_none(request)
+    if usuario is None:
+        raise HTTPException(status_code=303, headers={"Location": "/ui/login"})
+    return usuario
+
+
+def usuario_que_edita(usuario: str = Depends(exigir_login)):
+    """Como exigir_login, mas também manda trocar a senha provisória antes de editar."""
+    if contas.ler_conta(usuario)["precisaTrocarSenha"]:
+        raise HTTPException(status_code=303, headers={"Location": "/ui/trocar-senha"})
+    return usuario
+
+def usuario_que_convida(usuario: str = Depends(usuario_que_edita)):
+    """Como usuario_que_edita, mas só deixa passar quem tem permissão de convidar."""
+    if not contas.ler_conta(usuario)["podeConvidar"]:
+        raise HTTPException(status_code=403, detail="Você não tem permissão para convidar")
+    return usuario
+
+
+def montar_perfil(nome):
+    """Dados PÚBLICOS de uma pessoa: nome, quem a convidou e seus interesses.
+    Nada mais da conta (hash de senha, permissões, datas) sai daqui."""
+    conta = contas.ler_conta(nome)
+    if conta is None:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+
+    nome = conta["usuario"]
+    conhecimentos = listar_registros("conhecimentos")
+
+    def interesses(colecao):
+        return [
+            {"chave": chave, "nome": conhecimentos.get(chave, {}).get("nome", chave)}
+            for chave in listar_registros(colecao, nome)
+        ]
+
+    return {
+        "nome": nome,
+        "mestre": conta["mestre"],
+        "aprender": interesses("aprender"),
+        "ensinar": interesses("ensinar"),
+    }
+
+def destino_apos_login(usuario):
+    if contas.ler_conta(usuario)["precisaTrocarSenha"]:
+        return "/ui/trocar-senha"
+    return "/ui/conhecimentos"
+
+
+def pagina(request, nome_do_modelo, contexto=None, status=200):
+    """Renderiza um modelo, sempre incluindo quem está logado (para o cabeçalho)."""
+    contexto = {"usuario": usuario_ou_none(request), **(contexto or {})}
+    return templates.TemplateResponse(request, nome_do_modelo, contexto, status_code=status)
+
+
+def obter_conhecimento(chave):
     try:
-        conhecimento = ler_registro("conhecimentos", chave)
+        return ler_registro("conhecimentos", chave)
     except RegistroNaoEncontrado:
         raise HTTPException(status_code=404, detail="Conhecimento não encontrado")
     except ErroValidacao as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    return templates.TemplateResponse(request, "conhecimento.html", {
-        "conhecimento": conhecimento,
+
+def conhecimento_existe(chave):
+    try:
+        ler_registro("conhecimentos", chave)
+    except RegistroNaoEncontrado:
+        return False
+    return True
+
+
+def ler_formulario(nome, descricao, tags):
+    """Limpa o que veio do formulário. As tags chegam como 'a, b, c'."""
+    lista = [t.strip() for t in tags.split(",") if t.strip()]
+    return nome.strip(), descricao.strip(), lista
+
+
+def contexto_formulario(titulo, acao, voltar, nome="", descricao="", tags="", erro=None):
+    return {
+        "titulo": titulo, "acao": acao, "voltar": voltar,
+        "nome": nome, "descricao": descricao, "tags": tags, "erro": erro,
+    }
+
+
+# ---------- Páginas públicas ----------
+
+@router.get("/conhecimentos", response_class=HTMLResponse)
+def pagina_lista(request: Request):
+    return pagina(request, "conhecimentos.html", {
+        "conhecimentos": listar_registros("conhecimentos"),
+    })
+
+
+@router.get("/conhecimentos/{chave}", response_class=HTMLResponse)
+def pagina_conhecimento(request: Request, chave: str):
+    return pagina(request, "conhecimento.html", {
+        "chave": chave,
+        "conhecimento": obter_conhecimento(chave),
         "aprender": usuarios_com_registro("aprender", chave),
         "ensinar": usuarios_com_registro("ensinar", chave),
     })
+
+
+# ---------- Login e logout ----------
+
+@router.get("/login", response_class=HTMLResponse)
+def pagina_login(request: Request):
+    quem = usuario_ou_none(request)
+    if quem:
+        return RedirectResponse(destino_apos_login(quem), status_code=303)
+    return pagina(request, "login.html")
+
+
+@router.post("/login")
+def fazer_login(request: Request, usuario: str = Form(...), senha: str = Form(...)):
+    try:
+        quem = contas.autenticar(usuario, senha)
+    except ErroLogin as e:
+        return pagina(request, "login.html",
+                      {"erro": str(e), "usuario_digitado": usuario}, status=401)
+
+    resposta = RedirectResponse(destino_apos_login(quem), status_code=303)
+    resposta.set_cookie(
+        key=contas.COOKIE_SESSAO,
+        value=contas.criar_sessao(quem),
+        max_age=int(contas.SESSAO_DURACAO.total_seconds()),
+        httponly=True,
+        samesite="lax",
+    )
+    return resposta
+
+
+@router.post("/logout")
+def fazer_logout(request: Request):
+    contas.encerrar_sessao(request.cookies.get(contas.COOKIE_SESSAO))
+    resposta = RedirectResponse("/ui/conhecimentos", status_code=303)
+    resposta.delete_cookie(contas.COOKIE_SESSAO)
+    return resposta
+
+# ---------- Trocar a senha (exige login) ----------
+
+def pagina_trocar_senha(request, usuario, erro=None, status=200):
+    return pagina(request, "trocar_senha.html", {
+        "erro": erro,
+        "provisoria": contas.ler_conta(usuario)["precisaTrocarSenha"],
+    }, status=status)
+
+
+@router.get("/trocar-senha", response_class=HTMLResponse)
+def formulario_trocar_senha(request: Request, usuario: str = Depends(exigir_login)):
+    return pagina_trocar_senha(request, usuario)
+
+
+@router.post("/trocar-senha")
+def fazer_troca_de_senha(request: Request, usuario: str = Depends(exigir_login),
+                         senha_atual: str = Form(...), senha_nova: str = Form(...),
+                         senha_nova2: str = Form(...)):
+    if senha_nova != senha_nova2:
+        return pagina_trocar_senha(request, usuario, "As senhas novas não conferem", 400)
+    try:
+        contas.trocar_senha(usuario, senha_atual, senha_nova)
+    except ErroLogin:
+        return pagina_trocar_senha(request, usuario, "A senha atual está incorreta", 401)
+    except ErroConta as e:
+        return pagina_trocar_senha(request, usuario, str(e), 400)
+    return RedirectResponse("/ui/conhecimentos", status_code=303)
+
+# ---------- Criar conhecimento (exige login) ----------
+
+@router.get("/novo-conhecimento", response_class=HTMLResponse,
+            dependencies=[Depends(usuario_que_edita)])
+def formulario_novo(request: Request):
+    return pagina(request, "formulario_conhecimento.html", contexto_formulario(
+        titulo="Novo conhecimento",
+        acao="/ui/novo-conhecimento",
+        voltar="/ui/conhecimentos",
+    ))
+
+
+@router.post("/novo-conhecimento", dependencies=[Depends(usuario_que_edita)])
+def criar_conhecimento(request: Request, nome: str = Form(""),
+                       descricao: str = Form(""), tags: str = Form("")):
+    nome, descricao, lista = ler_formulario(nome, descricao, tags)
+
+    def refazer(erro, status):
+        return pagina(request, "formulario_conhecimento.html", contexto_formulario(
+            titulo="Novo conhecimento", acao="/ui/novo-conhecimento",
+            voltar="/ui/conhecimentos",
+            nome=nome, descricao=descricao, tags=tags, erro=erro,
+        ), status=status)
+
+    chave = gerar_chave(nome)
+    if not chave:
+        return refazer("O nome precisa ter letras ou números", 400)
+    if conhecimento_existe(chave):
+        return refazer("Já existe um conhecimento com esse nome", 409)
+
+    registro = {"nome": nome, "tags": lista, "criadoEm": agora()}
+    if descricao:
+        registro["descricao"] = descricao
+    try:
+        salvar_registro("conhecimentos", chave, registro)
+    except ErroValidacao as e:
+        return refazer(str(e), 422)
+
+    return RedirectResponse(f"/ui/conhecimentos/{chave}", status_code=303)
+
+
+# ---------- Editar conhecimento (exige login) ----------
+
+@router.get("/conhecimentos/{chave}/editar", response_class=HTMLResponse,
+            dependencies=[Depends(usuario_que_edita)])
+def formulario_editar(request: Request, chave: str):
+    atual = obter_conhecimento(chave)
+    return pagina(request, "formulario_conhecimento.html", contexto_formulario(
+        titulo="Editar conhecimento",
+        acao=f"/ui/conhecimentos/{chave}/editar",
+        voltar=f"/ui/conhecimentos/{chave}",
+        nome=atual["nome"],
+        descricao=atual.get("descricao", ""),
+        tags=", ".join(atual.get("tags", [])),
+    ))
+
+
+@router.post("/conhecimentos/{chave}/editar", dependencies=[Depends(usuario_que_edita)])
+def salvar_edicao(request: Request, chave: str, nome: str = Form(""),
+                  descricao: str = Form(""), tags: str = Form("")):
+    atual = obter_conhecimento(chave)
+    nome, descricao, lista = ler_formulario(nome, descricao, tags)
+
+    def refazer(erro, status):
+        return pagina(request, "formulario_conhecimento.html", contexto_formulario(
+            titulo="Editar conhecimento",
+            acao=f"/ui/conhecimentos/{chave}/editar",
+            voltar=f"/ui/conhecimentos/{chave}",
+            nome=nome, descricao=descricao, tags=tags, erro=erro,
+        ), status=status)
+
+    if not gerar_chave(nome):
+        return refazer("O nome precisa ter letras ou números", 400)
+
+    # A chave (o endereço da página) não muda; o criadoEm original é mantido.
+    registro = {"nome": nome, "tags": lista, "criadoEm": atual["criadoEm"]}
+    if descricao:
+        registro["descricao"] = descricao
+    try:
+        salvar_registro("conhecimentos", chave, registro)
+    except ErroValidacao as e:
+        return refazer(str(e), 422)
+
+    return RedirectResponse(f"/ui/conhecimentos/{chave}", status_code=303)
+
+# ---------- Páginas de usuário ----------
+
+@router.get("/usuarios/{nome}", response_class=HTMLResponse)
+def pagina_usuario(request: Request, nome: str):
+    """PÚBLICA."""
+    return pagina(request, "usuario.html", {"perfil": montar_perfil(nome)})
+
+
+@router.get("/eu", response_class=HTMLResponse)
+def pagina_eu(request: Request, usuario: str = Depends(exigir_login)):
+    """Só para quem está logado: o próprio perfil mais os botões de ação."""
+    conta = contas.ler_conta(usuario)
+    return pagina(request, "eu.html", {
+        "perfil": montar_perfil(usuario),
+        "pode_convidar": conta["podeConvidar"] and not conta["precisaTrocarSenha"],
+    })
+
+
+# ---------- Convidar (exige permissão de convidar) ----------
+
+@router.get("/convidar", response_class=HTMLResponse,
+            dependencies=[Depends(usuario_que_convida)])
+def formulario_convidar(request: Request):
+    return pagina(request, "convidar.html")
+
+
+@router.post("/convidar")
+def fazer_convite(request: Request, mestre: str = Depends(usuario_que_convida),
+                  novo_usuario: str = Form("")):
+    try:
+        convidado, senha = contas.convidar(mestre, novo_usuario)
+    except UsuarioJaExiste as e:
+        return pagina(request, "convidar.html",
+                      {"erro": str(e), "novo_digitado": novo_usuario}, status=409)
+    except ErroConta as e:
+        return pagina(request, "convidar.html",
+                      {"erro": str(e), "novo_digitado": novo_usuario}, status=400)
+
+    # A senha só existe agora: nada de redirecionar, e nada de guardar em cache.
+    resposta = pagina(request, "convite_criado.html", {"convidado": convidado, "senha": senha})
+    resposta.headers["Cache-Control"] = "no-store"
+    return resposta

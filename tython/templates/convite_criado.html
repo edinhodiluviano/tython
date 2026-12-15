@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block titulo %}Convite criado · Tython{% endblock %}
+
+{% block conteudo %}
+<h1>Convite criado</h1>
+
+<p>Usuário: <strong>{{ convidado }}</strong></p>
+<p>Senha provisória: <code>{{ senha }}</code></p>
+
+<p><strong>Anote e entregue esta senha à pessoa convidada. Ela não será mostrada de novo.</strong></p>
+
+<p>
+  <a href="/ui/convidar">Convidar outra pessoa</a> ·
+  <a href="/ui/eu">Voltar</a>
+</p>
+{% endblock %}

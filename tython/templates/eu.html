@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ perfil.nome }} · Tython{% endblock %}
+
+{% block conteudo %}
+<h1>{{ perfil.nome }}</h1>
+
+<div>
+  <form method="get" action="/ui/trocar-senha" class="inline">
+    <button type="submit">Trocar senha</button>
+  </form>
+  {% if pode_convidar %}
+  <form method="get" action="/ui/convidar" class="inline">
+    <button type="submit">Convidar pessoa</button>
+  </form>
+  {% endif %}
+</div>
+
+{% include "_perfil.html" %}
+{% endblock %}

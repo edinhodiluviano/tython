@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block titulo %}Convidar pessoa · Tython{% endblock %}
+
+{% block conteudo %}
+<h1>Convidar pessoa</h1>
+
+<p>A pessoa recebe uma senha provisória e precisa trocá-la no primeiro acesso.</p>
+
+{% if erro %}
+<p role="alert"><strong>{{ erro }}</strong></p>
+{% endif %}
+
+<form method="post" action="/ui/convidar">
+  <p>
+    <label>Nome de usuário (letras minúsculas, números e hífen)<br>
+      <input name="novo_usuario" value="{{ novo_digitado }}" maxlength="64" required autofocus>
+    </label>
+  </p>
+  <p>
+    <button type="submit">Convidar</button>
+    <a href="/ui/eu">Cancelar</a>
+  </p>
+</form>
+{% endblock %}

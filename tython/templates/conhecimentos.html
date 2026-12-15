@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block titulo %}Conhecimentos · Tython{% endblock %}
+
+{% block conteudo %}
+<h1>Conhecimentos</h1>
+
+{% if usuario %}
+<p><a href="/ui/novo-conhecimento">Novo conhecimento</a></p>
+{% endif %}
+
+{% if conhecimentos %}
+<ul>
+  {% for chave, c in conhecimentos.items() %}
+  <li>
+    <a href="/ui/conhecimentos/{{ chave }}">{{ c.nome }}</a>{% if c.descricao %} — {{ c.descricao }}{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Nenhum conhecimento cadastrado ainda.</p>
+{% endif %}
+{% endblock %}

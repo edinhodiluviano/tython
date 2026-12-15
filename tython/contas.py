@@ -14,6 +14,7 @@ PASTA_SESSOES = PASTA_PRIVADO / "sessoes"
 SENHA_MIN = 8
 SENHA_MAX = 128
 SESSAO_DURACAO = timedelta(days=60)
+COOKIE_SESSAO = "tython_sessao"
 FORMATO_DATA = "%Y-%m-%dT%H:%M:%SZ"
 
 # Custo do scrypt: quanto maior, mais lento calcular (e mais difícil de quebrar
@@ -146,6 +147,17 @@ def criar_conta(usuario, senha, mestre=None, pode_convidar=True,
     })
     return usuario
 
+def adicionar_mestre(usuario, mestre):
+    """Acrescenta `mestre` à lista de quem pode resetar a senha de `usuario`.
+    Não faz nada se ele já estiver na lista."""
+    conta = ler_conta(usuario)
+    if conta is None:
+        raise UsuarioNaoEncontrado("Usuário não encontrado")
+    mestre = _normalizar_usuario(mestre)
+    if mestre not in conta["mestres"]:
+        conta["mestres"].append(mestre)
+        _gravar_json(PASTA_CONTAS / f"{conta['usuario']}.json", conta)
+
 
 def ler_conta(usuario):
     """Devolve a conta (dicionário) ou None se não existir.
@@ -237,24 +249,3 @@ def usuario_da_sessao(token):
 def encerrar_sessao(token):
     if isinstance(token, str) and token:
         _apagar(PASTA_SESSOES / f"{_hash_token(token)}.json")
-
-
-def _criar_conta_pelo_terminal():
-    """Usado pelo `make conta`: pede usuário e senha e cria a conta."""
-    import getpass
-    import sys
-
-    print(f"A conta será criada em: {PASTA_CONTAS}")
-    usuario = input("Usuário: ")
-    senha = getpass.getpass("Senha: ")
-    if getpass.getpass("Repita a senha: ") != senha:
-        sys.exit("As senhas não conferem.")
-    try:
-        nome = criar_conta(usuario, senha)
-    except ErroConta as e:
-        sys.exit(f"Erro: {e}")
-    print(f"Conta '{nome}' criada.")
-
-
-if __name__ == "__main__":
-    _criar_conta_pelo_terminal()
