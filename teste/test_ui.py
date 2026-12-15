@@ -35,6 +35,28 @@ def test_pagina_conhecimento_e_publica(cliente, pasta_dados):
     assert "bruno" in depois and "ana" not in depois
 
 
+def test_pagina_conhecimento_liga_pessoas(logar, cliente, conhecimento_openscad):
+    """DADO que ana quer aprender e bruno pode ensinar OpenSCAD
+    QUANDO a página do conhecimento é aberta
+    ENTÃO quem está logado vê os nomes como links para a página de cada pessoa,
+    e quem não está logado vê só os nomes"""
+    # preparação
+    contas.criar_conta("carla", "senha-da-carla")
+    _interesse("aprender", "ana")
+    _interesse("ensinar", "bruno")
+    logado = logar("carla", "senha-da-carla")
+
+    # execução
+    html_logado = logado.get("/ui/conhecimentos/openscad").text
+    html_anonimo = cliente.get("/ui/conhecimentos/openscad").text
+
+    # verificação
+    assert '<a href="/ui/pessoas/ana">ana</a>' in html_logado
+    assert '<a href="/ui/pessoas/bruno">bruno</a>' in html_logado
+    assert "/ui/pessoas/" not in html_anonimo
+    assert "<li>ana</li>" in html_anonimo and "<li>bruno</li>" in html_anonimo
+
+
 def test_pagina_sem_pessoas(cliente, conhecimento_openscad):
     """DADO um conhecimento que ninguém marcou
     QUANDO a página é aberta
