@@ -394,3 +394,18 @@ def test_pagina_pessoa_vazia_e_inexistente(logar):
     assert html.count("Nada por enquanto.") == 2
     assert cliente.get("/ui/usuarios/zeca").status_code == 404
     assert cliente.get("/ui/usuarios/Inv_alido").status_code == 404
+
+
+def test_pagina_404(cliente):
+    """DADO uma pasta de dados vazia
+    QUANDO se abre uma página da interface que não existe
+    ENTÃO o servidor responde 404 com uma página HTML; a API segue em JSON"""
+    for caminho in ("/ui/nao-existe", "/ui/pessoas", "/ui/conhecimentos/nao-existe"):
+        resposta = cliente.get(caminho)
+        assert resposta.status_code == 404
+        assert resposta.headers["content-type"].startswith("text/html")
+        assert "Voltar para o início" in resposta.text
+
+    resposta = cliente.get("/conhecimentos/nao-existe")
+    assert resposta.status_code == 404
+    assert resposta.headers["content-type"].startswith("application/json")

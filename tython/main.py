@@ -1,7 +1,9 @@
 from typing import List, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exception_handlers import http_exception_handler
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 from tython import ui
@@ -15,6 +17,16 @@ from tython.repositorio import (
 
 app = FastAPI(title="Tython")
 app.include_router(ui.router)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def pagina_404(request: Request, exc: StarletteHTTPException):
+    """404 em HTML para a interface (/ e /ui/...); a API continua respondendo JSON."""
+    caminho = request.url.path
+    if exc.status_code == 404 and (caminho == "/" or caminho.startswith("/ui/")):
+        detalhe = exc.detail if exc.detail != "Not Found" else "Esta página não existe."
+        return ui.pagina(request, "404.html", {"detalhe": detalhe}, status=404)
+    return await http_exception_handler(request, exc)
 
 COOKIE_SESSAO = contas.COOKIE_SESSAO
 
