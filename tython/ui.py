@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -13,6 +14,21 @@ from tython.repositorio import (
 from tython.util import agora, gerar_chave
 
 templates = Jinja2Templates(directory=Path(__file__).resolve().parent / "templates")
+
+
+def _commit_atual():
+    """Hash curto (8 caracteres) do commit em execução, ou None fora de um repositório git."""
+    try:
+        return subprocess.run(
+            ["git", "rev-parse", "--short=8", "HEAD"],
+            cwd=Path(__file__).resolve().parent,
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+templates.env.globals["commit"] = _commit_atual()
 
 router = APIRouter()
 
