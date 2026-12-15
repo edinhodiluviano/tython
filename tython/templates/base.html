@@ -7,6 +7,7 @@
   <style>
     header { display: flex; justify-content: space-between; align-items: center; }
     header form, form.inline { display: inline; margin: 0; }
+    /* Só layout: duas colunas no computador, uma embaixo da outra no celular. */
     .colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
     @media (max-width: 600px) { .colunas { grid-template-columns: 1fr; } }
   </style>
