@@ -51,9 +51,9 @@ def test_pagina_conhecimento_liga_pessoas(logar, cliente, conhecimento_openscad)
     html_anonimo = cliente.get("/ui/conhecimentos/openscad").text
 
     # verificação
-    assert '<a href="/ui/pessoas/ana">ana</a>' in html_logado
-    assert '<a href="/ui/pessoas/bruno">bruno</a>' in html_logado
-    assert "/ui/pessoas/" not in html_anonimo
+    assert '<a href="/ui/usuarios/ana">ana</a>' in html_logado
+    assert '<a href="/ui/usuarios/bruno">bruno</a>' in html_logado
+    assert "/ui/usuarios/" not in html_anonimo
     assert "<li>ana</li>" in html_anonimo and "<li>bruno</li>" in html_anonimo
 
 

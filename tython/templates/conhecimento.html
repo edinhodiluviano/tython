@@ -24,7 +24,7 @@
   <section id="aprender">
     <h2>Querem aprender</h2>
     {% if aprender %}
-    <ul>{% for pessoa in aprender %}<li>{% if usuario %}<a href="/ui/pessoas/{{ pessoa }}">{{ pessoa }}</a>{% else %}{{ pessoa }}{% endif %}</li>{% endfor %}</ul>
+    <ul>{% for pessoa in aprender %}<li>{% if usuario %}<a href="/ui/usuarios/{{ pessoa }}">{{ pessoa }}</a>{% else %}{{ pessoa }}{% endif %}</li>{% endfor %}</ul>
     {% else %}
     <p>Ninguém por enquanto.</p>
     {% endif %}
@@ -33,7 +33,7 @@
   <section id="ensinar">
     <h2>Podem ensinar</h2>
     {% if ensinar %}
-    <ul>{% for pessoa in ensinar %}<li>{% if usuario %}<a href="/ui/pessoas/{{ pessoa }}">{{ pessoa }}</a>{% else %}{{ pessoa }}{% endif %}</li>{% endfor %}</ul>
+    <ul>{% for pessoa in ensinar %}<li>{% if usuario %}<a href="/ui/usuarios/{{ pessoa }}">{{ pessoa }}</a>{% else %}{{ pessoa }}{% endif %}</li>{% endfor %}</ul>
     {% else %}
     <p>Ninguém por enquanto.</p>
     {% endif %}
