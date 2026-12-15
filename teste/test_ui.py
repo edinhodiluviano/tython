@@ -38,8 +38,7 @@ def test_pagina_conhecimento_e_publica(cliente, pasta_dados):
 def test_pagina_conhecimento_liga_pessoas(logar, cliente, conhecimento_openscad):
     """DADO que ana quer aprender e bruno pode ensinar OpenSCAD
     QUANDO a página do conhecimento é aberta
-    ENTÃO quem está logado vê os nomes como links para a página de cada pessoa,
-    e quem não está logado vê só os nomes"""
+    ENTÃO todos, logados ou não, veem os nomes como links para a página de cada pessoa"""
     # preparação
     contas.criar_conta("carla", "senha-da-carla")
     _interesse("aprender", "ana")
@@ -51,10 +50,9 @@ def test_pagina_conhecimento_liga_pessoas(logar, cliente, conhecimento_openscad)
     html_anonimo = cliente.get("/ui/conhecimentos/openscad").text
 
     # verificação
-    assert '<a href="/ui/usuarios/ana">ana</a>' in html_logado
-    assert '<a href="/ui/usuarios/bruno">bruno</a>' in html_logado
-    assert "/ui/usuarios/" not in html_anonimo
-    assert "<li>ana</li>" in html_anonimo and "<li>bruno</li>" in html_anonimo
+    for html in (html_logado, html_anonimo):
+        assert '<a href="/ui/usuarios/ana">ana</a>' in html
+        assert '<a href="/ui/usuarios/bruno">bruno</a>' in html
 
 
 def test_pagina_sem_pessoas(cliente, conhecimento_openscad):
@@ -350,14 +348,14 @@ def test_arvore_aguenta_ciclo_e_arvore_funda(logar, pasta_privado):
 
 # ---------- Página de usuário ----------
 
-def test_pagina_pessoa_exige_login(cliente):
+def test_pagina_pessoa_publica(cliente):
     """DADO alguém sem login
     QUANDO abre /ui/usuarios/ana
-    ENTÃO é mandado para a página de login"""
+    ENTÃO vê o perfil de ana normalmente"""
     contas.criar_conta("ana", "senha-da-ana-1")
     resposta = cliente.get("/ui/usuarios/ana", follow_redirects=False)
-    assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/ui/login"
+    assert resposta.status_code == 200
+    assert "ana" in resposta.text
 
 
 def test_pagina_pessoa(logar, pasta_dados):

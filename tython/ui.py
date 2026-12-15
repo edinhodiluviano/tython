@@ -344,8 +344,8 @@ def salvar_edicao(request: Request, chave: str, nome: str = Form(""),
 # ---------- Páginas de usuário ----------
 
 @router.get("/ui/usuarios/{nome}", response_class=HTMLResponse)
-def pagina_usuario(request: Request, nome: str, usuario: str = Depends(exigir_login)):
-    """Só para quem está logado, como a árvore de convites."""
+def pagina_usuario(request: Request, nome: str):
+    """Pública: qualquer um, mesmo sem login, vê o perfil de uma pessoa."""
     return pagina(request, "usuario.html", {"perfil": montar_perfil(nome)})
 
 
